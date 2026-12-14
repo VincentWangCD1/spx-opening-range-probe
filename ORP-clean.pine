@@ -4997,7 +4997,7 @@ if showDashboard and sessionDashMode == "跟随图表时段" and visible710 and 
             visibleExtStart735 := ext.start
 
 f_ext_dashboard(SessionReading v) =>
-    table.clear(dash, 0, dashTopRows, 1, dashTopRows + 12)
+    table.clear(dash, 0, 0, 8, 4)
     color header = color.rgb(34, 65, 91)
     color data = color.rgb(230, 237, 242)
     f_dash_row7211(0, "ORP v7.38.1", syminfo.ticker + " · " + v.name + " · " + timeframe.period + "分", header, fg=color.white)
