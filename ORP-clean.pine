@@ -4665,7 +4665,7 @@ int dashTopRows = 0
 var table dash = na
 var bool lastExtendedGrid734 = false
 f_new_dashboard734(bool extended) =>
-    table.new(compactMain720 ? position.middle_center : dashAnchor, 9, 5, border_color=color.white, border_width=1, frame_width=1)
+    table.new(compactMain720 ? position.middle_center : dashAnchor, extended ? 6 : 7, 5, border_color=color.white, border_width=1, frame_width=1)
 
 f_portrait_byte721(string s, int offset) =>
     string digits = "0123456789ABCDEF"
@@ -4716,7 +4716,7 @@ f_or_width_display730(OrpDailyRecord rec) =>
 // Wrap at field boundaries so times, prices and status words stay together.
 f_dash_compact723(string reading) =>
     string compact = str.replace_all(reading, " ｜ ", "｜")
-    int limit = 26
+    int limit = 12
     if str.length(compact) > limit and str.contains(compact, "｜")
         array<string> lines = array.new<string>()
         for paragraph in str.split(compact, "\n")
@@ -4747,23 +4747,52 @@ var array<DashboardRow> dashRows733 = array.new<DashboardRow>()
 f_dash_row7211(int row, string caption, string reading, color bg, string tip = "", color fg = color.black, int fontSize = 0, string secondReading = "", color secondBG = na) =>
     dashRows733.push(DashboardRow.new(row + dashTopRows, caption, reading, bg, tip, fg, fontSize, secondReading, secondBG))
 
-f_dash_empty7211(int row) =>
-    int column = int(math.floor(float(row) / 5.0)) * 3
-    int physicalRow = row % 5
-    table.clear(dash, column, physicalRow, column + 2, physicalRow)
+f_dash_column(int row, bool extended) =>
+    row < 5 ? 0 : (row < 10 ? 2 : 4) + (extended ? 0 : 1)
 
-f_paint_rows(int baseSize, bool newGrid) =>
+f_dash_empty7211(int row) =>
+    int column = f_dash_column(row, false)
+    table.clear(dash, column, row % 5, column + 1, row % 5)
+
+f_dash_caption(string caption) =>
+    switch caption
+        "ORP v7.38.1" => "ORP\n7.38.1"
+        "日型许可" => "许可"
+        "实验管理" => "管理"
+        "Journal" => "日志"
+        "常规盘方向" => "方向"
+        "振幅 / ATR" => "振幅\nATR"
+        "T试探复核" => "T复核"
+        "B试探复核" => "B复核"
+        "10:30结构" => "10:30\n结构"
+        "本段低 / 高" => "本段\n低/高"
+        "本段 VWAP" => "本段\nVWAP"
+        "背离 / Probe" => "背离\nProbe"
+        "复核 强/弱/失" => "复核\n强弱失"
+        "最近常规盘" => "最近\n常规盘"
+        => str.length(caption) == 4 ? str.substring(caption, 0, 2) + "\n" + str.substring(caption, 2) : caption
+
+f_paint_rows(bool extended, bool newRegularGrid) =>
     for r in dashRows733
-        int column = int(math.floor(float(r.row) / 5.0)) * 3
+        int column = f_dash_column(r.row, extended)
         int physicalRow = r.row % 5
-        int textSize = r.fontSize > 0 ? r.fontSize : 12
+        bool split = r.secondReading != ""
+        bool firstPair = not extended and column == 0
+        int valueWidth = firstPair ? 14 : column == 0 ? 28 : 24
+        string reading = split ? str.replace(str.replace(r.reading, "实时 ", ""), "截至 ", "") : f_dash_compact723(r.reading)
+        if not extended
+            reading := switch r.row
+                2 => str.replace_all(r.reading, " · ", "\n")
+                13 => str.replace_all(r.reading, " · ", "\n")
+                12 => str.replace(r.reading, " / ", "\n")
+                => reading
+        string tip = r.reading + (r.tip == "" ? "" : "\n" + r.tip)
         weight = r.fontSize > 0 ? text.format_bold : text.format_none
-        table.cell(dash, column, physicalRow, r.caption, bgcolor=r.bg, text_color=r.fg, text_size=12, text_formatting=text.format_bold, width=6)
-        table.cell(dash, column + 1, physicalRow, f_dash_compact723(r.reading), bgcolor=r.bg, text_color=r.fg, text_size=textSize, tooltip=r.tip, text_formatting=weight, width=14)
-        if r.secondReading != ""
-            table.cell(dash, column + 2, physicalRow, r.secondReading, bgcolor=r.secondBG, text_color=r.fg, text_size=textSize, text_formatting=weight, width=13, tooltip="美东 10:30 锁定的首小时方向评分。")
-        else if newGrid
-            table.cell(dash, column + 2, physicalRow, "", width=13)
+        table.cell(dash, column, physicalRow, f_dash_caption(r.caption), bgcolor=r.bg, text_color=r.fg, text_size=10, text_formatting=text.format_bold, width=8, height=20, text_valign=r.row == 4 ? text.align_top : text.align_center, tooltip=r.caption)
+        table.cell(dash, column + 1, physicalRow, split ? str.replace(reading, " ", "\n") : reading, bgcolor=r.bg, text_color=r.fg, text_size=split ? 12 : 10, tooltip=tip, text_formatting=weight, width=valueWidth, height=20)
+        if split
+            table.cell(dash, column + 2, physicalRow, str.replace(r.secondReading, " ", "\n"), bgcolor=r.secondBG, text_color=r.fg, text_size=12, text_formatting=weight, width=14, height=20, tooltip="美东 10:30 锁定的首小时方向评分。")
+        else if firstPair and newRegularGrid
             table.merge_cells(dash, column + 1, physicalRow, column + 2, physicalRow)
     dashRows733.clear()
 
@@ -4775,9 +4804,9 @@ f_dash_header723(string day, float pct) =>
     float rounded = math.round(pct, 2)
     string changeText = na(rounded) ? "—" : rounded == 0 ? "0.00%" : (rounded > 0 ? "+" : "") + str.tostring(rounded, "0.00") + "%"
     color changeBG = f_bias_color734(rounded)
-    table.cell(dash, 0, dashTopRows, "ORP v7.38.1", width=6, bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=12, text_formatting=text.format_bold, tooltip="SPX Opening Range Probe (ORP) By VincentWangCD · v7.38.1")
+    table.cell(dash, 0, dashTopRows, f_dash_caption("ORP v7.38.1"), width=8, height=20, text_valign=text.align_bottom, bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=10, text_formatting=text.format_bold, tooltip="SPX Opening Range Probe (ORP) By VincentWangCD · v7.38.1")
     string headline = str.format("{0} {1} {2}分 · 当日 {3}", day, syminfo.ticker, chartMinutes719, changeText)
-    table.cell(dash, 1, dashTopRows, f_dash_compact723(headline), width=27, bgcolor=changeBG, text_color=color.white, text_size=12, text_formatting=text.format_bold, tooltip="相对前一交易日日线收盘，含隔夜跳空。回看取可见右端，缺数据时显示—。")
+    table.cell(dash, 1, dashTopRows, str.replace(headline, " · ", "\n"), width=14, height=20, text_valign=text.align_bottom, bgcolor=changeBG, text_color=color.white, text_size=10, text_formatting=text.format_bold, tooltip="相对前一交易日日线收盘，含隔夜跳空。回看取可见右端，缺数据时显示—。")
 
 
 f_bias734(float score) =>
@@ -4997,7 +5026,7 @@ if showDashboard and sessionDashMode == "跟随图表时段" and visible710 and 
             visibleExtStart735 := ext.start
 
 f_ext_dashboard(SessionReading v) =>
-    table.clear(dash, 0, 0, 8, 4)
+    table.clear(dash, 0, 0, 5, 4)
     color header = color.rgb(34, 65, 91)
     color data = color.rgb(230, 237, 242)
     f_dash_row7211(0, "ORP v7.38.1", syminfo.ticker + " · " + v.name + " · " + timeframe.period + "分", header, fg=color.white)
@@ -5032,7 +5061,7 @@ if orpSymbolActive and showDashboard and ((barstate.islastconfirmedhistory and h
     bool newRegularGrid = newGrid and not extendedView
     if newRegularGrid
         table.merge_cells(dash, 1, dashTopRows, 2, dashTopRows)
-    f_paint_rows(extendedView ? 14 : 12, newGrid)
+    f_paint_rows(extendedView, newRegularGrid)
 
 // ============================================================================
 // ============================================================================
