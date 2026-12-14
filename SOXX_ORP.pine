@@ -7,7 +7,7 @@
 // Portrait preset: Saint Tail artwork. Third-party artwork rights reserved.
 // SOXX edition of VincentWangCD's Opening Range Probe (ORP).
 // Dashboard (New York time): the regular-session direction appears beside the fixed 10:30 score.
-// 在 SOXX 普通蜡烛图 / 纽约常规交易时段使用。尾盘和次日模型默认读取 SOXX 成交价与成交量。
+// 以下说明针对 SOXX 参数。单开自动在其他标的上切到 SPX 参数。
 // 数据口径：随附 IBKR 分钟行情。2023-10-27 至 2025-11-24 定标，2025-11-25 至 2026-11-24 留出复核。
 // Move 默认用前一已完成日 ATR20；选择 Percent 仍可使用固定百分比。其余价格百分比是固定输入。
 // SOXX 校准改变 Move、首小时 Range 百分比、尾盘急动/热度、次日 MOMO/SNAP 的价格门槛。
@@ -31,6 +31,7 @@
 // v7.29: opening O markers and first-30-minute divergence/Probe signals are opt-in.
 // v7.30: show the selected day's developing and completed opening range width.
 // v7.32: RTH point range and rolling same-clock percentile for the SOXX dashboard.
+// v7.39.0: standalone auto profiles, fixed edition and paired routing across tickers.
 // v7.38.2: snapshot intraday Probe reviews and absorption at the visible bar. Green up, red down.
 // v7.38.1: freeze scheduled half-day journals at the 13:00 cash close even on a late-print index feed.
 // v7.38: export confirmed first-hour fields at their close. Extend half-day fallback to QQQ and SOXL.
@@ -40,7 +41,7 @@
 // v7.34: cash-index session eligibility, as-of direction and visible-session scores.
 // v7.33: session-local Probe, divergence, opening range and dashboard on available bars.
 indicator(
-    "SOXX Opening Range Probe (ORP) v7.38.2 By VincentWangCD",
+    "SOXX Opening Range Probe (ORP) v7.39.0 By VincentWangCD",
     shorttitle = "SOXX ORP",
     overlay = true,
     behind_chart = false,
@@ -61,8 +62,19 @@ indicator(
 // 5/15分钟为工程适配，原1分钟研究结果不能直接当成高周期胜率。
 // 保留原始1分钟交易条件；本版不新增plot或request.security调用。
 
-// 自动识别图表标的。切换图表时 TradingView 重新加载脚本。仅匹配的实例处理 RTH、绘图和日志。
-bool orpSymbolActive = syminfo.ticker == "SOXX"
+// Pine has no visibility API for peer indicators. Select paired mode once in BOTH instances.
+const bool soxxEdition739 = true
+string layout739 = input.string("单开自动", "运行方式", options=["单开自动", "单开固定本版", "双开分工"], group="00 标的与参数", display=display.none,
+    tooltip="单开自动：SOXX 使用 SOXX 参数，其他标的使用 SPX 参数。切到另一套时使用该套默认门槛。\n单开固定本版：所有标的用本版参数。\n双开分工：两版都选此项，SOXX 版只管 SOXX，SPX 版负责其余。隐藏或移除一版后，另一版需改回单开。\n未定标品种仅供观察，时段仍按设置计算。")
+bool soxxChart739 = syminfo.ticker == "SOXX"
+bool paired739 = layout739 == "双开分工"
+bool orpSymbolActive = not paired739 or (soxxChart739 == soxxEdition739)
+bool useSOXX739 = layout739 == "单开固定本版" ? soxxEdition739 : soxxChart739
+bool native739 = useSOXX739 == soxxEdition739
+string profile739 = useSOXX739 ? "SOXX" : "SPX"
+bool calibrated739 = useSOXX739 ? soxxChart739 : (syminfo.ticker == "SPX" or syminfo.ticker == "SPY")
+string profileTag739 = profile739 + (calibrated739 ? "" : "参考")
+string profileTip739 = (soxxEdition739 ? "SOXX" : "SPX") + " 版 · " + layout739 + " · " + profile739 + (native739 ? " 参数" : " 预设") + (calibrated739 ? "" : "\n此标的未单独定标，仅供观察。")
 
 // Current-chart bar size. Minute windows round UP; structural bar counts do not.
 int chartMinutes719 = timeframe.isminutes ? timeframe.multiplier : 1
@@ -272,7 +284,7 @@ bool visible710 = orpSymbolActive and time >= chart.left_visible_bar_time and ti
 
 string G_V711 = "14 开盘5~30分钟与Probe复核 v7.19"
 string G_OPEN_WAVE = "开盘前30分钟信号"
-bool openingWaves = input.bool(false, "启用早盘 BD / TD / Probe", group=G_OPEN_WAVE, display=display.none, tooltip="SOXX 标准1分钟图，美东09:30–09:59。价格创新高/低而MACD柱弱于当日上一个同侧极值时，先提示一次背离。同一波更新极值K；随后两根内收破其另一端才确认Probe。默认关闭。勾选可同时启用早BD、早TD、早B Probe、早T Probe及其计数。均按收盘标记，当日计数见仪表盘Probe行的提示。")
+bool openingWaves = input.bool(false, "启用早盘 BD / TD / Probe", group=G_OPEN_WAVE, display=display.none, tooltip="标准1分钟图，美东09:30–09:59。价格创新高/低而MACD柱弱于当日上一个同侧极值时，先提示一次背离。同一波更新极值K；随后两根内收破其另一端才确认Probe。默认关闭。勾选可同时启用早BD、早TD、早B Probe、早T Probe及其计数。均按收盘标记，当日计数见仪表盘Probe行的提示。")
 bool openingWaveAlert = input.bool(false, "发送早盘背离与Probe收盘提醒", group=G_OPEN_WAVE, display=display.none, tooltip="启用本模块后，在TradingView创建“任何 alert() 函数调用”提醒。遵循Journal仅备份设置。")
 bool openingWatch711 = input.bool(false, "开盘方向与O↑ / O↓延续观察", group=G_V711, display=display.none, tooltip="O↑/↓：首五分钟后，1/5分钟图满4根，突破OR5及前三根极值、低点抬高/高点降低且背景同向。每日每侧一次。远＝超0.5R5或距均价超1.5ATR。")
 int openingWait711 = input.int(5, "O结构至少等待分钟数", options=[5,10], group=G_V711, display=display.none, tooltip="5或10分钟后等突破，最早09:36或09:41收盘确认。背景从09:35开始，最后信号K为09:59。")
@@ -287,7 +299,7 @@ string G_PM712 = "15 实验持仓管理 v7.12（默认关闭）"
 bool pmEnabled712 = input.bool(false, "启用实验持仓管理", group=G_PM712, display=display.none, tooltip="仅管理手工指定的一笔当日持仓参考，不读取券商仓位、不自动下单。参数是固定研究候选，未证明结构20优于其他退出规则。关闭时原信号不变。")
 string pmSide712 = input.string("未持仓", "手工持仓方向", options=["未持仓", "多", "空"], group=G_PM712, display=display.none)
 int pmStart712 = input.time(0, "入场参考时间（按图表时区）", group=G_PM712, display=display.none, tooltip="0为未设。用指定时间后首根完整K线开盘，按纽约日归属。缺分钟不补开，换日结束；改参数需重建提醒。")
-float pmEntryInput712 = input.float(0.0, "标的入场参考价（0=参考分钟open）", minval=0.0, group=G_PM712, display=display.none, tooltip="填SOXX标的价格，不填期权权利金。自动open只是标的研究参考，不能冒充实际成交价。")
+float pmEntryInput712 = input.float(0.0, "标的入场参考价（0=参考分钟open）", minval=0.0, group=G_PM712, display=display.none, tooltip="填图表标的价格，不填期权权利金。自动open只是标的研究参考，不能冒充实际成交价。")
 float pmHardInput712 = input.float(0.0, "标的初始硬风险价（0=3倍入场前ATR14）", minval=0.0, group=G_PM712, display=display.none, tooltip="多头须低于参考入场价，空头须高于参考入场价。R=入场价到此初始风险价的距离，不是OR宽度或期权成本。此指标只在收盘后检查该分钟高低价是否触线；交易端需另设真正止损。")
 bool pmPanel712 = input.bool(true, "显示左下角持仓详情", group=G_PM712, display=display.none)
 bool pmLines712 = input.bool(true, "显示当前结构位和初始风险线", group=G_PM712, display=display.none)
@@ -372,29 +384,35 @@ int regimeORBars = input.int(
     display = display.none
 )
 
-string moveMode = input.string(
+string moveModeInput739 = input.string(
     "ATR",
     "首小时方向阈值模式",
     options = ["Percent", "ATR"],
     group = G_REGIME,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 Percent。",
     display = display.none
 )
+string moveMode = native739 ? moveModeInput739 : "Percent"
 
-float movePctThreshold = input.float(
+float movePctThresholdInput739 = input.float(
     0.60,
     "首小时涨跌阈值 %",
     step = 0.05,
     group = G_REGIME,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.15。",
     display = display.none
 )
+float movePctThreshold = native739 ? movePctThresholdInput739 : 0.15
 
-float moveATRThreshold = input.float(
+float moveATRThresholdInput739 = input.float(
     0.25,
     "首小时涨跌 ATR倍数",
     step = 0.05,
     group = G_REGIME,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.15。",
     display = display.none
 )
+float moveATRThreshold = native739 ? moveATRThresholdInput739 : 0.15
 
 bool requireRegimeVIX = input.bool(
     true,
@@ -432,19 +450,23 @@ float hotVIX = input.float(
     display = display.none
 )
 
-float calmRangePct = input.float(
+float calmRangePctInput739 = input.float(
     1.05,
     "LOW首小时Range %",
     group = G_REGIME,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.50。",
     display = display.none
 )
+float calmRangePct = native739 ? calmRangePctInput739 : 0.50
 
-float hotRangePct = input.float(
+float hotRangePctInput739 = input.float(
     1.65,
     "HOT首小时Range %",
     group = G_REGIME,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.60。",
     display = display.none
 )
+float hotRangePct = native739 ? hotRangePctInput739 : 0.60
 
 float calmATRRatio = input.float(
     0.35,
@@ -727,7 +749,7 @@ bool showJournalStatus = input.bool(
 // 在今天 15:30-16:00 ET 用今天已经发生的数据，筛“下一交易日可能出现较大单边上涨/下跌”的候选。
 // 今天涨跌方向本身不再是次日方向的硬前提。
 // v5.9 重新用约2年样本校准：SPY 2024-08-19 ~ 2026-08-17 1分钟RTH + VIX/UUP/TNX。
-// SOXX 版使用所选参考源的价格、前收、VWAP 和 ATR。以下旧研究说明指上游 SPY 样本。
+// SOXX 参数使用所选参考源的价格、前收、VWAP 和 ATR。以下旧研究说明指上游 SPY 样本。
 // 2Y结论：SNAP保留高等级；MOMO保留但降级；PUT提高Range/ATR门槛并在与MOMO重叠时优先按PUT反转解释。
 // ============================================================================
 
@@ -739,19 +761,13 @@ bool enableNextDayModel = input.bool(
 )
 
 string nextDayRefMode = input.string(
-    "Auto",
-    "尾盘及次日价格参考源模式",
-    options = ["Auto", "Manual"],
-    tooltip = "Auto 在 SOXX 图上使用图表数据源，在其他图上使用下方参考源。Manual 始终使用所选参考源。尾盘和次日模块共用此源，开盘区间使用图表价格。",
-    group = G_NEXTDAY,
-    display = display.none
+    "Auto", "尾盘及次日价格参考源模式", options = ["Auto", "Manual"],
+    tooltip = "Auto：SOXX 参数在 SOXX 图上、SPX 参数在 SPY 图上使用图表常规盘数据。其余默认参考对应 ETF。Manual 始终使用下方指定源。开盘区间使用图表本身。",
+    group = G_NEXTDAY, display = display.none
 )
-
 string nextDayRefSymbol = input.symbol(
-    "NASDAQ:SOXX",
-    "手动或非 SOXX 图表的价格参考源",
-    group = G_NEXTDAY,
-    display = display.none
+    "NASDAQ:SOXX", "本版默认参考及 Manual 指定源",
+    group = G_NEXTDAY, display = display.none
 )
 
 string nextDayUUPSymbol = input.symbol(
@@ -777,21 +793,25 @@ string nextDayWindowSession = input.session(
 
 // CALL-MOMO：今天强势结构，次日继续上冲的候选。
 // 注意：这是其中一个子模型，不代表“次日上涨必须要求今天上涨”。
-float nextCallMomoRetPct = input.float(
+float nextCallMomoRetPctInput739 = input.float(
     1.25,
     "CALL-MOMO：参考标的相对前收涨幅下限 %",
     step = 0.05,
     group = G_NEXTDAY,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.50。",
     display = display.none
 )
+float nextCallMomoRetPct = native739 ? nextCallMomoRetPctInput739 : 0.50
 
-float nextCallMomoVwapPct = input.float(
+float nextCallMomoVwapPctInput739 = input.float(
     0.35,
     "CALL-MOMO：收盘高于参考标的 VWAP %",
     step = 0.05,
     group = G_NEXTDAY,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.15。",
     display = display.none
 )
+float nextCallMomoVwapPct = native739 ? nextCallMomoVwapPctInput739 : 0.15
 
 float nextCallMomoRangeATR = input.float(
     0.90,
@@ -814,13 +834,15 @@ float nextCallMomoCLV = input.float(
 
 // CALL-SNAP：今天弱/恐慌并不排除明天大涨。
 // 这是专门修复 v5.6 “只有今天涨才找明天CALL” 的第二条路径。
-float nextCallSnapVwapPct = input.float(
+float nextCallSnapVwapPctInput739 = input.float(
     0.35,
     "CALL-SNAP：收盘低于VWAP至少 %",
     step = 0.05,
     group = G_NEXTDAY,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.15。",
     display = display.none
 )
+float nextCallSnapVwapPct = native739 ? nextCallSnapVwapPctInput739 : 0.15
 
 float nextCallSnapRangeATR = input.float(
     1.30,
@@ -917,15 +939,17 @@ bool enablePowerHour = input.bool(
     display = display.none
 )
 
-float powerMovePct = input.float(
+float powerMovePctInput739 = input.float(
     0.30,
     "15:35核心：过去15分钟绝对变动阈值 %",
     step = 0.05,
     minval = 0.05,
     maxval = 0.50,
     group = G_POWER,
+    tooltip = "此项用于SOXX参数。单开自动切至SPX时使用预设 0.15。",
     display = display.none
 )
+float powerMovePct = native739 ? powerMovePctInput739 : 0.15
 
 bool powerUseStructureConfirm = input.bool(
     true,
@@ -937,16 +961,16 @@ bool powerUseStructureConfirm = input.bool(
 // SOXX 版按校准期的 15:35 分钟K收盘相对开盘的绝对变动定强趋势门槛。
 // 为避免把Dashboard做成参数面板，这三项不开放给日常调节。
 int POWER_LOOKBACK_BARS = f_bars719(15)
-float POWER_STRONG_DAY_RET = 0.0125
+float POWER_STRONG_DAY_RET = useSOXX739 ? 0.0125 : 0.0050
 float POWER_STRONG_EFF = 0.75
 float POWER_EDGE_CLV = 0.75
 
 // v6.5 TAIL HEAT：不预测方向，只判断尾盘有没有足够快的底层价格运动。
 // 口径：15:09 ET以后，追踪“自15:00以来出现过的最大10分钟滚动Range”。
 int POWER_HEAT_BARS = f_bars719(10)
-float POWER_HEAT_NORMAL_PCT = 0.15
-float POWER_HEAT_ACTIVE_PCT = 0.25
-float POWER_HEAT_HOT_PCT = 0.45
+float POWER_HEAT_NORMAL_PCT = useSOXX739 ? 0.15 : 0.10
+float POWER_HEAT_ACTIVE_PCT = useSOXX739 ? 0.25 : 0.15
+float POWER_HEAT_HOT_PCT = useSOXX739 ? 0.45 : 0.25
 
 // v6.5 持仓时长纪律。
 // ±3只是“允许考虑长拿”的必要门槛，不是自动买入/持有信号。
@@ -1108,7 +1132,7 @@ if orpSymbolActive and emaSlowOn
 
 // 这些模块以分钟为单位设计；换成5分钟会改变确认K数与效能窗口。
 if orpSymbolActive and barstate.isfirst and not supportedTF719
-    runtime.error("SOXX版本支持1、5、15、30、60分钟图，请使用标准蜡烛图。")
+    runtime.error("请使用 1、5、15、30 或 60 分钟标准蜡烛图。")
 
 // Compare dates numerically in the configured market timezone, including DST.
 f_day_id7171(int ts) =>
@@ -1272,7 +1296,8 @@ if inRTH
 // 优先使用设置的收盘分钟，也兼容交易所标识的提前收盘；一天只记一次。
 // 若数据源在最后一分钟没有成交/更新，交易所标识也可能缺失，不能保证补出缺失K。
 bool journalCloseBar = inRTH and barstate.isconfirmed and not journalDayClosed and (inJournalClose or (journalUseExchangeClose and (cashCalendarEnd or (scheduledHalfDay ? chartCloseM719 == 780 : not cashCalendarToday and chartCloseM719 == rthEndM719))))
-string ndPriceSymbol = nextDayRefMode == "Auto" and orpSymbolActive ? cashTicker733 : nextDayRefSymbol
+bool refIsChart739 = useSOXX739 ? soxxChart739 : syminfo.ticker == "SPY"
+string ndPriceSymbol = nextDayRefMode == "Manual" ? nextDayRefSymbol : refIsChart739 ? cashTicker733 : native739 ? nextDayRefSymbol : "BATS:SPY"
 
 // ============================================================================
 // 10. SESSION VWAP / MEAN
@@ -1914,31 +1939,31 @@ else if ndConflict
 else if ndPutCore
     if ndMomoPutOverlap
         if ndPremiumCaution
-            ndSignal := "次日PUT A-｜MACRO反转优先｜MOMO重叠｜VIX高"
+            ndSignal := useSOXX739 ? "次日PUT A-｜MACRO反转优先｜MOMO重叠｜VIX高" : "次日PUT A-｜MACRO反转优先｜MOMO重叠｜IV高"
             ndSignalBG := color.rgb(185, 95, 95)
         else
             ndSignal := "次日PUT A-｜MACRO反转优先｜MOMO重叠"
             ndSignalBG := color.rgb(205, 55, 55)
     else
         if ndPremiumCaution
-            ndSignal := "次日PUT A-｜MACRO｜VIX高"
+            ndSignal := useSOXX739 ? "次日PUT A-｜MACRO｜VIX高" : "次日PUT A-｜MACRO｜2Y增强｜IV高"
             ndSignalBG := color.rgb(185, 95, 95)
         else
-            ndSignal := "次日PUT A-｜MACRO"
+            ndSignal := useSOXX739 ? "次日PUT A-｜MACRO" : "次日PUT A-｜MACRO｜2Y增强"
             ndSignalBG := color.rgb(205, 55, 55)
 else if ndCallSnapCore
     if ndPremiumCaution
-        ndSignal := "次日CALL A｜SNAP｜VIX高"
+        ndSignal := useSOXX739 ? "次日CALL A｜SNAP｜VIX高" : "次日CALL A｜SNAP｜2Y校准｜IV高"
         ndSignalBG := color.rgb(95, 155, 105)
     else
-        ndSignal := "次日CALL A｜SNAP"
+        ndSignal := useSOXX739 ? "次日CALL A｜SNAP" : "次日CALL A｜SNAP｜2Y校准"
         ndSignalBG := color.rgb(30, 150, 80)
 else if ndCallMomoCore
     if ndPremiumCaution
-        ndSignal := "次日CALL B｜MOMO｜VIX高"
+        ndSignal := useSOXX739 ? "次日CALL B｜MOMO｜VIX高" : "次日CALL B｜MOMO｜2Y不稳｜IV高"
         ndSignalBG := color.rgb(95, 155, 105)
     else
-        ndSignal := "次日CALL B｜MOMO"
+        ndSignal := useSOXX739 ? "次日CALL B｜MOMO" : "次日CALL B｜MOMO｜2Y不稳"
         ndSignalBG := color.rgb(70, 145, 95)
 else if not ndMacroDataReady
     ndSignal := "UUP/TNX数据缺失｜PUT未评估"
@@ -3774,7 +3799,7 @@ string expansionTooltip = (
     "WATCH：10:30 |Dir|<3、ROOM、收于OR外，实时同向≥3且VWAP同向。\n" +
     "CONF：WATCH后连续3根收于OR外。\n" +
     "OR FLIP＝随后完整反穿10:30的OR方向。\n\n" +
-    "SOXX 留出期（2025-11-25 至 2026-11-24），默认1分钟参数：84天共87次各方向首次 CONF。从确认后的下一根K至收盘，触及同侧 OR 边界外 0.5R 有53次，1R 有24次。其中10:30得分为0的29次，分别触及16、9次。R为当日 OR 宽度。"
+    (not calibrated739 ? "该标的未单独定标。" : useSOXX739 ? "SOXX 留出期（2025-11-25 至 2026-11-24），默认1分钟参数：84天共87次各方向首次 CONF。从确认后的下一根K至收盘，触及同侧 OR 边界外 0.5R 有53次，1R 有24次。其中10:30得分为0的29次，分别触及16、9次。R为当日 OR 宽度。" : "SPY 24月223例：+0.5R/+1R触及率84.8%/54.7%，Dir=0为81.1%/54.7%。")
 )
 
 // ============================================================================
@@ -4169,7 +4194,7 @@ f_opening_side726(bool top, bool eligible, bool freshExtreme) =>
                 s.referenceHist := na
     s
 
-bool openingWaveChart = openingWaves and orpSymbolActive and chart.is_standard and timeframe.isminutes and timeframe.multiplier == 1
+bool openingWaveChart = orpSymbolActive and openingWaves and chart.is_standard and timeframe.isminutes and timeframe.multiplier == 1
 int openingClock726 = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
 var bool openingFromBell726 = false
 if newRTH
@@ -4694,7 +4719,7 @@ f_draw_signature721(table badge, string preset, int side) =>
                 table.cell(badge, x, y, "", width = tileWidth, height = tileHeight, bgcolor = swatches.get(index))
         // A single unmerged cell sizes the text column to its longest line. Every pixel row retains its tile height.
         table.cell(badge, side, side - 1, "SOXX Opening Range Probe (ORP)", height = tileHeight, text_size = 12, text_formatting = text.format_bold, text_color = navy, bgcolor = navy)
-    table.cell(badge, side, 0, "SOXX Opening Range Probe (ORP)\nVersion 7.38.2\nBy VincentWangCD", text_halign = text.align_left, text_size = 12, text_formatting = text.format_bold, text_color = color.white, bgcolor = navy, tooltip = "SOXX Opening Range Probe (ORP) v7.38.2")
+    table.cell(badge, side, 0, "SOXX Opening Range Probe (ORP)\nVersion 7.39.0 · " + profile739 + " 参数\nBy VincentWangCD", text_halign = text.align_left, text_size = 12, text_formatting = text.format_bold, text_color = color.white, bgcolor = navy, tooltip = "SOXX Opening Range Probe (ORP) v7.39.0")
     if side > 0
         table.merge_cells(badge, side, 0, side, side - 2)
     0
@@ -4773,8 +4798,8 @@ f_dash_header723(string day, float pct) =>
     float rounded = math.round(pct, 2)
     string changeText = na(rounded) ? "—" : rounded == 0 ? "0.00%" : (rounded > 0 ? "+" : "") + str.tostring(rounded, "0.00") + "%"
     color changeBG = f_bias_color734(rounded)
-    table.cell(dash, 0, dashTopRows, "ORP v7.38.2", bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=12, text_formatting=text.format_bold, tooltip="SOXX Opening Range Probe (ORP) By VincentWangCD · v7.38.2")
-    string headline = str.format("{0} {1} {2}分 · 当日 {3}", day, syminfo.ticker, chartMinutes719, changeText)
+    table.cell(dash, 0, dashTopRows, "ORP v7.39.0", bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=12, text_formatting=text.format_bold, tooltip=profileTip739 + "\n尾盘与次日参考 " + ndPriceSymbol)
+    string headline = str.format("{0} {1} {2}分 · {3} {4}", day, syminfo.ticker, chartMinutes719, calibrated739 ? "当日" : profileTag739, changeText)
     table.cell(dash, 1, dashTopRows, headline, bgcolor=changeBG, text_color=color.white, text_size=14, text_formatting=text.format_bold, tooltip="相对前一交易日日线收盘，含隔夜跳空。回看取可见右端，缺数据时显示—。")
 
 
@@ -4996,7 +5021,7 @@ f_ext_dashboard(SessionReading v) =>
     table.clear(dash, 0, dashTopRows, 1, dashTopRows + 12)
     color header = color.rgb(34, 65, 91)
     color data = color.rgb(230, 237, 242)
-    f_dash_row7211(0, "ORP v7.38.2", syminfo.ticker + " · " + v.name + " · " + timeframe.period + "分", header, fg=color.white)
+    f_dash_row7211(0, "ORP v7.39.0", syminfo.ticker + " · " + v.name + " · " + timeframe.period + "分 · " + profileTag739, header, tip=profileTip739, fg=color.white)
     f_dash_row7211(1, "K线时间", v.stamp, data)
     f_dash_row7211(2, "价格", v.change, data)
     f_dash_row7211(3, "本段低 / 高", v.rangeText, color.rgb(19, 88, 101), fg=color.white)
@@ -5449,9 +5474,9 @@ f_report_wave726(OpeningWave726 s, bool top) =>
 
 string openingTopMessage726 = f_report_wave726(openingTop726, true)
 string openingBottomMessage726 = f_report_wave726(openingBottom726, false)
-if openingWaveAlert and (openingTop726.eventCode != 0 or openingBottom726.eventCode != 0) and (not enableJournalAlert or not journalBackupOnly)
+if orpSymbolActive and openingWaveAlert and (openingTop726.eventCode != 0 or openingBottom726.eventCode != 0) and (not enableJournalAlert or not journalBackupOnly)
     string message = openingBottomMessage726 == "" ? openingTopMessage726 : f_note_join710(openingTopMessage726, openingBottomMessage726)
     alert(syminfo.ticker + "｜" + message, alert.freq_all)
 
-// END OF SOXX Opening Range Probe (ORP) v7.38.2 By VincentWangCD
+// END OF SOXX Opening Range Probe (ORP) v7.39.0 By VincentWangCD
 // ============================================================================
