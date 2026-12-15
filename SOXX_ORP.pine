@@ -62,10 +62,10 @@ indicator(
 // 5/15分钟为工程适配，原1分钟研究结果不能直接当成高周期胜率。
 // 保留原始1分钟交易条件；本版不新增plot或request.security调用。
 
-// Pine has no visibility API for peer indicators. Select paired mode once in BOTH instances.
+// Pine has no visibility API for peer indicators. Both editions start paired. A single instance can opt into standalone mode.
 const bool soxxEdition739 = true
-string layout739 = input.string("单开自动", "运行方式", options=["单开自动", "单开固定本版", "双开分工"], group="00 标的与参数", display=display.none,
-    tooltip="单开自动：SOXX 使用 SOXX 参数，其他标的使用 SPX 参数。切到另一套时使用该套默认门槛。\n单开固定本版：所有标的用本版参数。\n双开分工：两版都选此项，SOXX 版只管 SOXX，SPX 版负责其余。隐藏或移除一版后，另一版需改回单开。\n未定标品种仅供观察，时段仍按设置计算。")
+string layout739 = input.string("双开分工", "运行方式", options=["双开分工", "单开自动", "单开固定本版"], group="00 标的与参数", display=display.none,
+    tooltip="默认双开分工。请同时添加两版，SOXX 版只显示 SOXX，SPX 版显示其余标的。\n只用一版或隐藏另一版时，选「单开自动」即可跨标的显示。SOXX 使用 SOXX 参数，其余使用 SPX 参数。跨版本时使用对应预设。\n选「单开固定本版」可让所有标的使用本版参数。未单独定标的品种仅供参考。")
 bool soxxChart739 = syminfo.ticker == "SOXX"
 bool paired739 = layout739 == "双开分工"
 bool orpSymbolActive = not paired739 or (soxxChart739 == soxxEdition739)

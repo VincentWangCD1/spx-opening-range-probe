@@ -4,19 +4,19 @@
 
 ORP 跟踪开盘区间、价格突破后的首次回踩及局部高低点试探。默认取美东 09:30 至 10:00 前的最高价和最低价作为开盘区间。
 
-## v7.39.0 · 选择运行方式
-
-在 TradingView 打开下方任一脚本，或复制 [ORP.pine](ORP.pine) 或 [SOXX_ORP.pine](SOXX_ORP.pine) 的完整源码到 Pine 编辑器，保存并添加到图表。
+## v7.39.0 · 默认双开分工
 
 [SPX 版](https://cn.tradingview.com/script/UrfyJ48S/) · [SOXX 版](https://cn.tradingview.com/script/y2ycfwhE/)
 
-单独添加任一版即可查看不同标的。默认「单开自动」按图表代码选择参数，SOXX 用 SOXX 参数，其余用 SPX 参数。想保留当前版本的参数，可选「单开固定本版」。
+**两版默认使用「双开分工」。** 同时添加 SPX 版和 SOXX 版即可。切换到 SOXX 时只显示 SOXX 版，SPX、SPY、TQQQ 等其他标的只显示 SPX 版。本次仅调整默认运行方式及说明，计算和信号规则不变。
 
-如果在同一布局中同时添加两版，请在**两个指标**的「设置 → 输入 → 00 标的与参数 → 运行方式」中分别选择「双开分工」。切换标的后，SOXX 由 SOXX 版显示，SPX、SPY、QQQ、TQQQ 等其余标的由 SPX 版显示。只有匹配的一版绘图、输出日志和触发提醒。
+**只用一版看所有标的**时，请在「设置 → 输入 → 00 标的与参数 → 运行方式」中选「单开自动」。SOXX 使用 SOXX 参数，其他标的使用 SPX 参数。若想始终使用当前版本的参数，可选「单开固定本版」。
 
-Pine 无法读取另一个指标的可见状态。两版都保留单开模式会重叠。隐藏或移除一版后，请把保留的一版改回单开。
+**已有布局**若保留旧设置，请核对两版的运行方式。Pine 无法读取另一个指标的可见状态。隐藏或移除一版后，如需继续查看所有标的，请将保留的一版切到「单开自动」。
 
-| 图表 | 单开自动，任一版本 | 双开分工，负责显示的实例 |
+也可从 [main 分支下载源码](https://github.com/VincentWangCD1/spx-opening-range-probe/archive/refs/heads/main.zip)，或复制 [ORP.pine](ORP.pine) 和 [SOXX_ORP.pine](SOXX_ORP.pine) 的完整源码，分别在 Pine 编辑器中保存并添加到图表。
+
+| 图表 | 单开自动，任一版本 | 双开分工（默认），负责显示的实例 |
 | --- | --- | --- |
 | SOXX | SOXX 参数 | SOXX 版 |
 | SPX、SPY | SPX 参数 | SPX 版 |
