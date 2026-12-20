@@ -4,6 +4,10 @@
 
 [合一版源码](ORP.pine) · [下载主分支 ZIP](https://github.com/VincentWangCD1/spx-opening-range-probe/archive/refs/heads/main.zip) · [发布记录](https://github.com/VincentWangCD1/spx-opening-range-probe/releases) · [版本历史](CHANGELOG.md) · [验证说明](VALIDATION.md)
 
+**在 TradingView 使用**　[主入口 · 原 SPX 页](https://cn.tradingview.com/script/UrfyJ48S/)　·　[原 SOXX 页](https://cn.tradingview.com/script/y2ycfwhE/)
+
+两个页面已于 2026 年 12 月 20 日同步到 **v7.40.0 多标的合一版**。旧标题保留，任选一个入口即可使用全部五个标的。首次安装建议收藏主入口，过渡稳定后计划集中在该页更新。已在用合一版的用户无需重复安装。
+
 **每张图只需添加一次。** ORP 标出开盘区间、突破后的首次回踩、局部高低点试探与 MACD 背离。仪表盘把随行情更新的方向分和美东 10:30 固定的首小时方向分放在一起，便于回看盘中判断如何变化。
 
 > **Quick start** · Add [ORP.pine](ORP.pine) once per chart. Auto mode selects SPX settings for SPX and SPY, with separate profiles for SOXX, QQQ and SOXL. Other tickers use SPX reference settings. Check the profile in the chart signature and recreate any alerts you want to migrate.
@@ -19,7 +23,7 @@
 
 ### 安装和核对
 
-1. 打开一分钟标准蜡烛图。在 Pine 编辑器新建指标，复制 [ORP.pine](ORP.pine) 的完整源码，保存并添加到图表。原 TradingView 发布入口为 [SPX 主页面](https://cn.tradingview.com/script/UrfyJ48S/) 和 [SOXX 页面](https://cn.tradingview.com/script/y2ycfwhE/)，可从图上署名核对实际版本。
+1. 打开一分钟标准蜡烛图。使用发布版时，在上方任选一个 TradingView 入口，将脚本加入收藏，再从图表的「指标 → 收藏」添加。使用源码时，在 Pine 编辑器新建指标，复制 [ORP.pine](ORP.pine) 的完整源码，保存并添加到图表。两种安装方式任选一种。
 2. **保留旧布局用于对照。** 先记录旧版手调参数和提醒，隐藏原 SPX 与 SOXX 两个实例，避免标记和仪表盘重叠。若已经安装 v7.40.0 合一版，跳过重复添加。
 3. 在「设置 → 输入 → 02 标的与仪表盘 → 参数选择」保留「自动识别」。切换图表，核对署名里的 `Version 7.40.0` 和参数组。悬停在常规盘仪表盘版本号上可查看参考源。
 4. 在「01 常用 · 仪表盘与早盘信号」恢复需要的开关。早盘 TD / BD / Probe 和 O↑ / O↓ 默认都关闭。原有提醒需要另外迁移，见下方说明。
@@ -74,6 +78,21 @@
 **新旧版同图对照。** 以 2026 年 12 月 18 日为截止日，对齐设置后，SPX 与 SOXX 一分钟图共 12,054 行、每组 50 个导出字段逐项一致。早盘专属 TD / BD / Probe 属于图形标签，CSV 未覆盖。
 
 QQQ 与 SOXL 的独立门槛会改变信号频率。不同数据源的报价、成交量、时段和 VIX 缺值都可能影响评分。历史同向次数不能直接当作交易胜率。详细样本、已知差异和复核步骤见 [VALIDATION.md](VALIDATION.md)。
+
+### 如何对照 TradingView 和本地回看
+
+先对齐交易所、常规交易时段、复权设置和脚本输入，再按美东时间比较同一根已收盘 K 线。举例来说，10:30 锁定的方向分对应 10:29 开始的那根一分钟线。先看 `J_LiveDirection` 和 `J_Direction1030`，再查 Probe、背离、回踩及 FOLLOW 的出现时间。
+
+2026 年 10 月 5 日至 12 月 18 日，使用 `SP:SPX` 和 BATS 的 SPY、SOXX、QQQ、SOXL 各 54 个交易日做了回看导入核验。11 月 27 日按提前收盘计。
+
+| 核验对象 | 核验方式与结果 |
+| --- | --- |
+| 104,400 根常规时段分钟线 | 将本地回看读出的 OHLC、实时方向分和 10:30 锁定分逐分钟与同批 CSV 比对，未发现差异。 |
+| 10,082 个有导出字段的标记 | 按标的、时间和类型核对，包括开盘延续、Probe、背离、回踩、FOLLOW、扩张和次日候选。全部匹配。 |
+| 885 个早盘动态标签 | 按早盘规则另行复算，时间和类型一致。CSV 没有这些标签的独立列。复算 SPX 时要保留收盘后仍参与振荡器计算的指数数据。 |
+| 85 个尾盘非零日信号 | 在美东 15:30 至 15:59 的窗口内，用收盘信号码和触发时的 15 分钟涨跌幅交叉核对，每次均匹配到唯一一分钟。 |
+
+这项检查衡量回看能否还原同一批导出数据。10 月 5 日至 11 月 6 日的这批 CSV 缺少 `J_VIX_ChangePct`，核验保留了空值。另一批数据补齐 VIX 后，历史方向分可能变化。其他行情源的独立计算、实时提醒和未收盘信号不在本次核验范围内。此次补充只涉及回看和文档，Pine 版本仍为 v7.40.0。
 
 ## Copyright and license
 
