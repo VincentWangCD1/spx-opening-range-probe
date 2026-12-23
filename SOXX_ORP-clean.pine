@@ -220,10 +220,7 @@ string noteFont710 = input.string("小", "E / NEXT / O 字号（F/r固定正常�
 float stackSpace710 = input.float(0.60, "菱形与三角形间距（当前周期ATR倍数）", minval=0.25, maxval=1.0, step=0.05, group="07 标记间距与署名", display=display.none, tooltip="同根出现菱形和三角形时的价格间距，以当前周期 ATR 计。固定上下沿模式下，三角形位置由主图边缘决定。")
 float noteSpace7102 = input.float(1.0, "文字框间距（倍数）", minval=0.5, maxval=3.0, step=0.25, group="07 标记间距与署名", display=display.none, tooltip="设置同根F/r/E/NEXT文字框的间距。影线外模式也避让邻近K线。")
 int noteNearBars7102 = input.int(5, "邻近文字框避让范围（K数）", minval=1, maxval=12, group="07 标记间距与署名", display=display.none, tooltip="影线外模式检查当前与此前指定根数的标签。后续信号仍贴近自己的K线。")
-bool showPortrait721 = input.bool(true, "显示署名头像 / Show portrait", group="07 标记间距与署名", display = display.none)
-float portraitAspect721 = input.float(2.25, "头像校准 · 主图区宽高比", minval = 0.35, maxval = 6.0, step = 0.05, group="07 标记间距与署名", display = display.none, tooltip = "填单个价格绘图区的宽÷高。宽屏默认 2.25，近正方形分屏可用 1.0。若头像偏宽就调大，偏窄就调小。")
-const string defaultPortrait721 = "FEF2D4FBD1BDEBC6B1C4C4BBE7A99EEB88A1B8998F5E97B0E475A2C4706ACA5264AF4945566E866A4D55205F98194983B2382AA2281D7F302C7F1A233E2E3B1A2739491018250C1219263B192333192332192331191B24112E53131823110D0F0A0C0F0E090C0D0205000102:QQQQQQQQQQRPPPRUVVWXXVVVURPPPQQQQQQQQQQQQQQQQQQQQQORUVXXXXXXWWVXXXVUQLRRQQQQQQQQQQQQQQQQQRVXXXXWXXXXVZZZVVXXYWLPRQQQQQQQQQQQQQQRKJYWVXXXXXXVZYDYZVVVZV6WOQQQQQQQQQQQPRUKHHMWVVXXXVVZS515KZYXXSKZUQPQQQQQQQQPRRTIJJJYVVWWWWZK258519YXWZZYNMRPQQQQQQQQSFEKJJINWVVVVZD1588885BZYNYNIMVOQQQQQQPUTEFTIIJMZVVVZD18888888BI85MKMYYUORQQQPSTEFEFIJB9YZVVZ658AA5888A58AMYXVVYSPRQPRSEEEEESI52AYXNZ858A85888ABMZXVVVXXZUPQPSFEEEEFC5588AZZZ55A858A88NZYVVWZXVZMIQQRREEEEF8558AA8DZY58A58988NYZZZZNMYZNIGRQSTEEEEC5888888B858958A88NZZVMMIBAGNFFTORSEEEEEF5588885888A88A88NZYM40BGGGGBFFFFRLEEEEEE85888858AAA8A88NZM40411BGGGGIFFFOTEEEEFTD5888888AAAA88MMG9110109GGGGGKFFTC3EFEZZN1588888889MIJIB9106469GGGHGAIFFT73WZZVVZA155888MYZZMBA4009HGGHGGGGHGJFFFCZZVVVVVZY98BNZZZK942004BHHHGGGGGGGHJFFFTWWVVVVZYNKBMM96210129GHHJI5HGGGGGHHJFFFWWNNVWZK10014200622IHHGJH9B94BGHHHHHHFFFWMBMYZC22222212ID49HGGH94J996249HGB9IFFFKBJYZC3C122220II9IGGGB5I44B42244G4G9JFFFSMYZ73C612220DIBJIIGGJ9141146944B9B9IFFTUZZ737C316214M4M6019BHMB216DNN66999BKEFTRZK377764I11BBMD0D01111441YD1024999IFFEOLZD3777CGH21HAM06D01412214901421499DEEFSOZK3777CHH90GHG13DDZ912221124402009KEETSPWL37777IJD6BGJB0CDK62222221BIBH99ITEEPRPUK37777CKDEKGGG13D022442421IJGGHHNFEFSPQRS777777CCE7199914422242222DJGGGBSEESRPQPWK377777EC002244022222222444BMIDFETUPQQQPWC37777E769942I2012222224464CFEEFUPQQQQQRW777777LHGHJ9MTC4110012699407EEUQQQQQQQPSW7777EFDBGJGBFFFFCC64966200DFSRPQQQQQQQPRWC77EEEFFFEEEEEEFC664400DYYSRPQQQQQQQQQPQWT77EEEEEEFCFFT7014400YZUPPQQQQQQQQQQQQQPVSE77EE7311006000216ZZLOQQQQQQQQQQQQQQQQPRWLF600014B9BMIM64ZUOPQQQQQQQQQQQQQQQQQQPPSWUKD629NMNMKYWRPPRQQQQQQQQQQ"
-string portrait721 = input.string(defaultPortrait721, "署名头像预设 / Portrait preset", group="07 标记间距与署名", display = display.none, tooltip = "支持 40×40 和原有的 20×20 预设。清空后仍显示脚本名称、版本和作者。")
+const string compactCredit = "By VincentWangCD · Modified by bobo3004"
 
 // 08 时区与交易时段
 string marketTZ = input.string(
@@ -4751,42 +4748,9 @@ var bool lastExtendedGrid734 = false
 f_new_dashboard734(bool extended) =>
     table.new(compactMain720 ? position.middle_center : dashAnchor, extended ? 6 : 7, 5, border_color=color.white, border_width=1, frame_width=1)
 
-f_portrait_byte721(string s, int offset) =>
-    string digits = "0123456789ABCDEF"
-    int hi = nz(str.pos(digits, str.substring(s, offset, offset + 1)), 0)
-    int lo = nz(str.pos(digits, str.substring(s, offset + 1, offset + 2)), 0)
-    math.max(0, hi) * 16 + math.max(0, lo)
-
-f_draw_signature721(table badge, string preset, int side) =>
-    color navy = color.rgb(25, 35, 50)
-    if side > 0
-        array<color> swatches = array.new<color>()
-        for i = 0 to 35
-            int k = i * 6
-            swatches.push(color.rgb(f_portrait_byte721(preset, k), f_portrait_byte721(preset, k + 2), f_portrait_byte721(preset, k + 4)))
-        float tileHeight = 8.0 / side
-        float tileWidth = tileHeight / portraitAspect721
-        for y = 0 to side - 1
-            int offset = 217 + y * side
-            string scanline = str.substring(preset, offset, offset + side)
-            for x = 0 to side - 1
-                int index = str.pos("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", str.substring(scanline, x, x + 1))
-                // Every pixel, including the background, sets the same explicit row and column dimensions.
-                table.cell(badge, x, y, "", width = tileWidth, height = tileHeight, bgcolor = swatches.get(index))
-        // A single unmerged cell sizes the text column to its longest line. Every pixel row retains its tile height.
-        table.cell(badge, side, side - 1, "Opening Range Probe (ORP)", height = tileHeight, text_size = 12, text_formatting = text.format_bold, text_color = navy, bgcolor = navy)
-    table.cell(badge, side, 0, "Opening Range Probe (ORP)\nVersion 7.40.0 · " + profile739 + " 参数\nBy VincentWangCD", text_halign = text.align_left, text_size = 12, text_formatting = text.format_bold, text_color = color.white, bgcolor = navy, tooltip = "Opening Range Probe (ORP) v7.40.0")
-    if side > 0
-        table.merge_cells(badge, side, 0, side, side - 2)
-    0
-
-if orpSymbolActive and barstate.isfirst and showDashboard and not compactMain720
-    string preset = str.upper(str.trim(portrait721))
-    int side = str.length(preset) == 1817 ? 40 : str.length(preset) == 617 ? 20 : 0
-    if not showPortrait721 or side == 0 or str.match(preset, "^[0-9A-F]{216}:[0-9A-Z]+$") != preset
-        side := 0
-    table authorBadge721 = table.new(dashAnchor == position.bottom_left ? position.bottom_right : position.bottom_left, side + 1, math.max(1, side), frame_width = 0, border_width = 0)
-    f_draw_signature721(authorBadge721, preset, side)
+if barstate.isfirst and showDashboard and not compactMain720
+    table authorBadge721 = table.new(dashAnchor == position.bottom_left ? position.bottom_right : position.bottom_left, 1, 1)
+    table.cell(authorBadge721, 0, 0, "Opening Range Probe (ORP)\nVersion 7.40.0 · " + profile739 + " 参数\n" + compactCredit, text_size=12, text_color=color.white, bgcolor=color.rgb(25, 35, 50))
 
 f_or_width_display730(OrpDailyRecord rec) =>
     string reading = "—"
@@ -4888,7 +4852,7 @@ f_dash_header723(string day, float pct) =>
     float rounded = math.round(pct, 2)
     string changeText = na(rounded) ? "—" : rounded == 0 ? "0.00%" : (rounded > 0 ? "+" : "") + str.tostring(rounded, "0.00") + "%"
     color changeBG = f_bias_color734(rounded)
-    table.cell(dash, 0, dashTopRows, f_dash_caption("ORP v7.40.0"), width=8, height=20, text_valign=text.align_bottom, bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=10, text_formatting=text.format_bold, tooltip=profileTip739 + "\n尾盘与次日参考 " + ndPriceSymbol)
+    table.cell(dash, 0, dashTopRows, f_dash_caption("ORP v7.40.0"), width=8, height=20, text_valign=text.align_bottom, bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=10, text_formatting=text.format_bold, tooltip=compactCredit + "\n" + profileTip739 + "\n尾盘与次日参考 " + ndPriceSymbol)
     string headline = str.format("{0} {1} {2}分 · {3} {4}", day, syminfo.ticker, chartMinutes719, calibrated739 ? "当日" : profileTag739, changeText)
     table.cell(dash, 1, dashTopRows, str.replace(headline, " · ", "\n"), width=14, height=20, text_valign=text.align_bottom, bgcolor=changeBG, text_color=color.white, text_size=10, text_formatting=text.format_bold, tooltip="相对前一交易日日线收盘，含隔夜跳空。回看取可见右端，缺数据时显示—。")
 
