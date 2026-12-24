@@ -12,6 +12,14 @@
 
 > **Quick start** · Add [ORP.pine](ORP.pine) once per chart. Auto mode selects SPX settings for SPX and SPY, with separate profiles for SOXX, QQQ and SOXL. Other tickers use SPX reference settings. Check the profile in the chart signature and recreate any alerts you want to migrate.
 
+## 可选横排副图版
+
+[ORP-clean.pine](ORP-clean.pine) 将仪表盘放在 K 线下方，分成左、中、右三组，每组五行。常规盘的 15 项读数从左向右分组，实时方向与美东 10:30 固定评分各自着色。扩展时段的 13 项读数也按三组显示。悬停在读数上可查看完整内容。
+
+主图保留均线、VWAP、开盘区间和信号，移除头像与署名框。悬停在副图版本号上可查看原作者 VincentWangCD、修改者 bobo3004 和当前参数。计算、提醒、导出和回看逻辑沿用上游版本。
+
+每张图只添加一份脚本，默认自动识别标的。[SOXX_ORP-clean.pine](SOXX_ORP-clean.pine) 是内容相同的兼容入口。若文字显示不全，可向上拖动副图分隔线。
+
 ## 从 v7.39.0 升级
 
 | 以前 | v7.40.0 |
