@@ -1,7 +1,6 @@
 //@version=6
 // Copyright (c) 2026 VincentWangCD
 // SPDX-License-Identifier: MPL-2.0
-// Clean-layout adaptation and display-only EMA additions by bobo3004.
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -35,8 +34,8 @@
 // v7.34: cash-index session eligibility, as-of direction and visible-session scores.
 // v7.33: session-local Probe, divergence, opening range and dashboard on available bars.
 indicator(
-    "Opening Range Probe (ORP) v7.40.0 By VincentWangCD · 清爽版",
-    shorttitle = "RP7.40.0",
+    "Opening Range Probe (ORP) v7.40.0 By VincentWangCD · 副图修改 bobo3004",
+    shorttitle = "ORP",
     overlay = false,
     behind_chart = false,
     max_labels_count = 500,
@@ -57,7 +56,7 @@ indicator(
 // 保留原始1分钟交易条件；本版不新增plot或request.security调用。
 
 // 01 常用 · 仪表盘与早盘信号
-string dashPlacement = input.string("右上角", "仪表盘位置", options=["右上角", "右下角", "左上角", "左下角"], group="01 常用 · 仪表盘与早盘信号", display=display.none, tooltip="清爽模式下仪表盘固定在副图中间；关闭清爽模式后使用所选角落。选择左下角时，署名移到右下角。")
+string dashPlacement = input.string("右上角", "仪表盘位置", options=["右上角", "右下角", "左上角", "左下角"], group="01 常用 · 仪表盘与早盘信号", display=display.none, tooltip="仪表盘固定在所选角落。选择左下角时，署名移到右下角。")
 bool openingWaves = input.bool(false, "早盘 TD / BD / Probe（1分钟）", group="01 常用 · 仪表盘与早盘信号", display=display.none, tooltip="标准1分钟图，美东09:30–09:59。价格创新高/低而MACD柱弱于当日上一个同侧极值时，先提示一次背离。同一波更新极值K；随后两根内收破其另一端才确认Probe。默认关闭。勾选可同时启用早BD、早TD、早B Probe、早T Probe及其计数。均按收盘标记，当日计数见仪表盘Probe行的提示。")
 bool openingWatch711 = input.bool(false, "早盘 O↑ / O↓ 开盘延续观察", group="01 常用 · 仪表盘与早盘信号", display=display.none, tooltip="O↑/↓：首五分钟后，1/5分钟图满4根，突破OR5及前三根极值、低点抬高/高点降低且背景同向。每日每侧一次。远＝超0.5R5或距均价超1.5ATR。")
 int openingWait711 = input.int(5, "O结构至少等待分钟数", options=[5,10], group="01 常用 · 仪表盘与早盘信号", display=display.none, tooltip="5或10分钟后等突破，最早09:36或09:41收盘确认。背景从09:35开始，最后信号K为09:59。")
@@ -128,7 +127,6 @@ bool showLevelLabels = input.bool(
 )
 bool extraOR710 = input.bool(true, "提前绘制并保留OR扩展长横线", group="03 图表显示 · 线条与标记", display=display.none, tooltip="OR锁定后保留±0.5R/1R，每0.5R增绘参考档，从首次可知时刻延长。")
 int aheadOR714 = input.int(5, "已收盘价上方/下方各提前几档", minval=4, maxval=6, group="03 图表显示 · 线条与标记", display=display.none, tooltip="默认每侧5档，每档0.5R。日内只增，每侧最多128档。历史480根线优先保留最近完整交易日。")
-bool compactMain720 = input.bool(true, "主图隐藏OR扩展档位（清爽模式）", group="03 图表显示 · 线条与标记", display=display.none, tooltip="仅隐藏扩展横线和名称，OR上下沿、顶底提示、VWAP和EMA保留。所有距离、信号、提醒和复盘数据继续按原版计算。")
 bool orangeCounter710 = input.bool(true, "逆实时信号显示橙色", group="03 图表显示 · 线条与标记", display=display.none, tooltip="橙色标出逆实时方向（至少±3）的信号：价格在VWAP和OR外同侧，连续接受至少3根。")
 bool showFollowMarkers = input.bool(
     true,
@@ -195,15 +193,14 @@ bool enableExpansionAlert = input.bool(
 )
 
 // 05 EMA 快线
-bool compactEmaPreset = input.bool(true, "沿用清爽版EMA：1分18/63，其他6/21", group="03 图表显示 · 线条与标记", display=display.none, tooltip="开启时采用当前图表收盘价与上述长度；关闭后采用下方EMA快线、慢线各自的长度、来源和时间周期。开关、颜色、线宽和偏移始终有效。")
 bool emaFastOn = input.bool(true, "显示快线", group="05 EMA 快线", display=display.none)
 int emaFastLen = input.int(6, "长度", minval=1, group="05 EMA 快线", display=display.none)
 float emaFastSource = input.source(close, "来源", group="05 EMA 快线", display=display.none)
 string emaFastTF = input.timeframe("3", "时间周期", group="05 EMA 快线", display=display.none)
 bool emaFastWait = input.bool(true, "等待时间周期结束", group="05 EMA 快线", display=display.none, tooltip="均线周期高于图表周期时，勾选后只连接已收盘的均线值。")
 int emaFastOffset = input.int(0, "偏移（图表 K 线）", minval=-500, maxval=500, group="05 EMA 快线", display=display.none)
-color emaFastColor = input.color(color.orange, "线色", group="05 EMA 快线", display=display.none)
-int emaFastWidth = input.int(2, "线宽", minval=1, maxval=5, group="05 EMA 快线", display=display.none)
+color emaFastColor = input.color(#2962FF, "线色", group="05 EMA 快线", display=display.none)
+int emaFastWidth = input.int(1, "线宽", minval=1, maxval=5, group="05 EMA 快线", display=display.none)
 
 // 06 EMA 慢线
 bool emaSlowOn = input.bool(true, "显示慢线", group="06 EMA 慢线", display=display.none)
@@ -212,15 +209,18 @@ float emaSlowSource = input.source(close, "来源", group="06 EMA 慢线", displ
 string emaSlowTF = input.timeframe("3", "时间周期", group="06 EMA 慢线", display=display.none)
 bool emaSlowWait = input.bool(true, "等待时间周期结束", group="06 EMA 慢线", display=display.none, tooltip="均线周期高于图表周期时，勾选后只连接已收盘的均线值。")
 int emaSlowOffset = input.int(0, "偏移（图表 K 线）", minval=-500, maxval=500, group="06 EMA 慢线", display=display.none)
-color emaSlowColor = input.color(color.aqua, "线色", group="06 EMA 慢线", display=display.none)
-int emaSlowWidth = input.int(2, "线宽", minval=1, maxval=5, group="06 EMA 慢线", display=display.none)
+color emaSlowColor = input.color(#880E4F, "线色", group="06 EMA 慢线", display=display.none)
+int emaSlowWidth = input.int(1, "线宽", minval=1, maxval=5, group="06 EMA 慢线", display=display.none)
 
 // 07 标记间距与署名
-string noteFont710 = input.string("小", "E / NEXT / O 字号（F/r固定正常）", options=["小", "正常", "大"], group="07 标记间距与署名", display=display.none)
+string noteFont710 = input.string("正常", "E / NEXT / O 字号（F/r固定正常）", options=["小", "正常", "大"], group="07 标记间距与署名", display=display.none)
 float stackSpace710 = input.float(0.60, "菱形与三角形间距（当前周期ATR倍数）", minval=0.25, maxval=1.0, step=0.05, group="07 标记间距与署名", display=display.none, tooltip="同根出现菱形和三角形时的价格间距，以当前周期 ATR 计。固定上下沿模式下，三角形位置由主图边缘决定。")
 float noteSpace7102 = input.float(1.0, "文字框间距（倍数）", minval=0.5, maxval=3.0, step=0.25, group="07 标记间距与署名", display=display.none, tooltip="设置同根F/r/E/NEXT文字框的间距。影线外模式也避让邻近K线。")
 int noteNearBars7102 = input.int(5, "邻近文字框避让范围（K数）", minval=1, maxval=12, group="07 标记间距与署名", display=display.none, tooltip="影线外模式检查当前与此前指定根数的标签。后续信号仍贴近自己的K线。")
-const string compactCredit = "By VincentWangCD · Modified by bobo3004"
+bool showPortrait721 = input.bool(true, "显示署名头像 / Show portrait", group="07 标记间距与署名", display = display.none)
+float portraitAspect721 = input.float(2.25, "头像校准 · 主图区宽高比", minval = 0.35, maxval = 6.0, step = 0.05, group="07 标记间距与署名", display = display.none, tooltip = "填单个价格绘图区的宽÷高。宽屏默认 2.25，近正方形分屏可用 1.0。若头像偏宽就调大，偏窄就调小。")
+const string defaultPortrait721 = "FEF2D4FBD1BDEBC6B1C4C4BBE7A99EEB88A1B8998F5E97B0E475A2C4706ACA5264AF4945566E866A4D55205F98194983B2382AA2281D7F302C7F1A233E2E3B1A2739491018250C1219263B192333192332192331191B24112E53131823110D0F0A0C0F0E090C0D0205000102:QQQQQQQQQQRPPPRUVVWXXVVVURPPPQQQQQQQQQQQQQQQQQQQQQORUVXXXXXXWWVXXXVUQLRRQQQQQQQQQQQQQQQQQRVXXXXWXXXXVZZZVVXXYWLPRQQQQQQQQQQQQQQRKJYWVXXXXXXVZYDYZVVVZV6WOQQQQQQQQQQQPRUKHHMWVVXXXVVZS515KZYXXSKZUQPQQQQQQQQPRRTIJJJYVVWWWWZK258519YXWZZYNMRPQQQQQQQQSFEKJJINWVVVVZD1588885BZYNYNIMVOQQQQQQPUTEFTIIJMZVVVZD18888888BI85MKMYYUORQQQPSTEFEFIJB9YZVVZ658AA5888A58AMYXVVYSPRQPRSEEEEESI52AYXNZ858A85888ABMZXVVVXXZUPQPSFEEEEFC5588AZZZ55A858A88NZYVVWZXVZMIQQRREEEEF8558AA8DZY58A58988NYZZZZNMYZNIGRQSTEEEEC5888888B858958A88NZZVMMIBAGNFFTORSEEEEEF5588885888A88A88NZYM40BGGGGBFFFFRLEEEEEE85888858AAA8A88NZM40411BGGGGIFFFOTEEEEFTD5888888AAAA88MMG9110109GGGGGKFFTC3EFEZZN1588888889MIJIB9106469GGGHGAIFFT73WZZVVZA155888MYZZMBA4009HGGHGGGGHGJFFFCZZVVVVVZY98BNZZZK942004BHHHGGGGGGGHJFFFTWWVVVVZYNKBMM96210129GHHJI5HGGGGGHHJFFFWWNNVWZK10014200622IHHGJH9B94BGHHHHHHFFFWMBMYZC22222212ID49HGGH94J996249HGB9IFFFKBJYZC3C122220II9IGGGB5I44B42244G4G9JFFFSMYZ73C612220DIBJIIGGJ9141146944B9B9IFFTUZZ737C316214M4M6019BHMB216DNN66999BKEFTRZK377764I11BBMD0D01111441YD1024999IFFEOLZD3777CGH21HAM06D01412214901421499DEEFSOZK3777CHH90GHG13DDZ912221124402009KEETSPWL37777IJD6BGJB0CDK62222221BIBH99ITEEPRPUK37777CKDEKGGG13D022442421IJGGHHNFEFSPQRS777777CCE7199914422242222DJGGGBSEESRPQPWK377777EC002244022222222444BMIDFETUPQQQPWC37777E769942I2012222224464CFEEFUPQQQQQRW777777LHGHJ9MTC4110012699407EEUQQQQQQQPSW7777EFDBGJGBFFFFCC64966200DFSRPQQQQQQQPRWC77EEEFFFEEEEEEFC664400DYYSRPQQQQQQQQQPQWT77EEEEEEFCFFT7014400YZUPPQQQQQQQQQQQQQPVSE77EE7311006000216ZZLOQQQQQQQQQQQQQQQQPRWLF600014B9BMIM64ZUOPQQQQQQQQQQQQQQQQQQPPSWUKD629NMNMKYWRPPRQQQQQQQQQQ"
+string portrait721 = input.string(defaultPortrait721, "署名头像预设 / Portrait preset", group="07 标记间距与署名", display = display.none, tooltip = "支持 40×40 和原有的 20×20 预设。清空后仍显示脚本名称、版本和作者。")
 
 // 08 时区与交易时段
 string marketTZ = input.string(
@@ -1174,17 +1174,14 @@ f_ema_overlay737(series float value, simple int offset, color ink, simple int wi
                     tail.push(chart.point.from_time(futureTime, futureValue))
         liveCurve := tail.size() > 1 ? polyline.new(tail, xloc=xloc.bar_time, line_color=ink, line_width=width, force_overlay = true) : na
 
-float compactFastEma = ta.ema(close, timeframe.isminutes and timeframe.multiplier == 1 ? 18 : 6)
-float compactSlowEma = ta.ema(close, timeframe.isminutes and timeframe.multiplier == 1 ? 63 : 21)
-
 if orpSymbolActive and emaFastOn
     bool waitForHigherClose = emaFastWait and timeframe.in_seconds(emaFastTF) > timeframe.in_seconds()
-    float value = compactEmaPreset ? compactFastEma : request.security(syminfo.tickerid, emaFastTF, ta.ema(emaFastSource, emaFastLen), gaps=waitForHigherClose ? barmerge.gaps_on : barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+    float value = request.security(syminfo.tickerid, emaFastTF, ta.ema(emaFastSource, emaFastLen), gaps=waitForHigherClose ? barmerge.gaps_on : barmerge.gaps_off, lookahead=barmerge.lookahead_off)
     f_ema_overlay737(value, emaFastOffset, emaFastColor, emaFastWidth)
 
 if orpSymbolActive and emaSlowOn
     bool waitForHigherClose = emaSlowWait and timeframe.in_seconds(emaSlowTF) > timeframe.in_seconds()
-    float value = compactEmaPreset ? compactSlowEma : request.security(syminfo.tickerid, emaSlowTF, ta.ema(emaSlowSource, emaSlowLen), gaps=waitForHigherClose ? barmerge.gaps_on : barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+    float value = request.security(syminfo.tickerid, emaSlowTF, ta.ema(emaSlowSource, emaSlowLen), gaps=waitForHigherClose ? barmerge.gaps_on : barmerge.gaps_off, lookahead=barmerge.lookahead_off)
     f_ema_overlay737(value, emaSlowOffset, emaSlowColor, emaSlowWidth)
 
 // 08. SESSION LOGIC — v7.4按纽约日期重置、拒绝残缺开盘日
@@ -1403,7 +1400,8 @@ plot(
     "Session VWAP",
     color = color.orange,
     linewidth = 2,
-    display = showSessionVWAP710 ? display.pane : display.none, force_overlay = true)
+    display = showSessionVWAP710 ? display.pane : display.none, force_overlay = true
+)
 
 // v7.7 MODULE: count only the last 15 first-hour minutes, with strict sides.
 var int priceTailBars = 0
@@ -1513,14 +1511,16 @@ plot(
     "OR High",
     color = color.rgb(30, 100, 220),
     linewidth = 2,
-    display = display.pane + display.price_scale, force_overlay = true)
+    display = display.pane + display.price_scale, force_overlay = true
+)
 
 plot(
     extBar ? (ext.observedStart ? ext.orLo : na) : inRTH ? orLow : na,
     "OR Low",
     color = color.rgb(30, 100, 220),
     linewidth = 2,
-    display = display.pane + display.price_scale, force_overlay = true)
+    display = display.pane + display.price_scale, force_overlay = true
+)
 
 
 
@@ -4203,7 +4203,7 @@ if riskPanel710 and visible710 and barstate.isconfirmed and inRTH
     riskReady710 := priceReady710
     riskVixMissing710 := useVIX and na(vixChange)
 var string riskAnchor = showDashboard and (dashAnchor == position.bottom_right or dashAnchor == position.bottom_left) ? position.middle_right : position.bottom_right
-var table riskTable710 = orpSymbolActive and riskPanel710 ? table.new(riskAnchor, 1, 1) : na
+var table riskTable710 = orpSymbolActive and riskPanel710 ? table.new(riskAnchor, 1, 1, force_overlay = true) : na
 if orpSymbolActive and barstate.islast and riskPanel710
     string riskText710 = na(riskTime710) ? "等待可见已收盘RTH K" : str.format_time(riskTime710, "MM-dd HH:mm", marketTZ) + " ET｜" + (not riskReady710 ? "等完整OR" : riskState710 < 0 ? "空方延续｜橙色B谨慎" : riskState710 > 0 ? "多方延续｜橙色T谨慎" : "未达延续警戒") + (riskVixMissing710 ? "｜缺VIX" : "")
     table.cell(riskTable710, 0, 0, riskText710, bgcolor=color.rgb(240, 243, 247), text_color=color.black, text_size=size.small)
@@ -4742,15 +4742,54 @@ f_signed_int(int v) =>
     v > 0 ? "+" + str.tostring(v) : str.tostring(v)
 
 // Keep the selected chart anchor and spacer in both dashboard layouts.
-int dashTopRows = 0
+int dashTopRows = dashAnchor == position.top_right ? dashTopGap : 0
 var table dash = na
 var bool lastExtendedGrid734 = false
 f_new_dashboard734(bool extended) =>
-    table.new(compactMain720 ? position.middle_center : dashAnchor, extended ? 6 : 7, 5, border_color=color.white, border_width=1, frame_width=1)
+    int contentRows = extended ? 13 : 15
+    table panel = table.new(dashAnchor, extended ? 2 : 3, dashTopRows + contentRows, border_color = extended ? na : color.white, border_width = 1, frame_width = 1)
+    if dashTopRows > 0
+        for spacer = 0 to dashTopRows - 1
+            // Transparent text reserves one header-height row at any chart scale.
+            table.cell(panel, 0, spacer, "M", text_size=14, text_color=color.new(color.white, 100), bgcolor=na)
+    panel
 
-if barstate.isfirst and showDashboard and not compactMain720
-    table authorBadge721 = table.new(dashAnchor == position.bottom_left ? position.bottom_right : position.bottom_left, 1, 1)
-    table.cell(authorBadge721, 0, 0, "Opening Range Probe (ORP)\nVersion 7.40.0 · " + profile739 + " 参数\n" + compactCredit, text_size=12, text_color=color.white, bgcolor=color.rgb(25, 35, 50))
+f_portrait_byte721(string s, int offset) =>
+    string digits = "0123456789ABCDEF"
+    int hi = nz(str.pos(digits, str.substring(s, offset, offset + 1)), 0)
+    int lo = nz(str.pos(digits, str.substring(s, offset + 1, offset + 2)), 0)
+    math.max(0, hi) * 16 + math.max(0, lo)
+
+f_draw_signature721(table badge, string preset, int side) =>
+    color navy = color.rgb(25, 35, 50)
+    if side > 0
+        array<color> swatches = array.new<color>()
+        for i = 0 to 35
+            int k = i * 6
+            swatches.push(color.rgb(f_portrait_byte721(preset, k), f_portrait_byte721(preset, k + 2), f_portrait_byte721(preset, k + 4)))
+        float tileHeight = 8.0 / side
+        float tileWidth = tileHeight / portraitAspect721
+        for y = 0 to side - 1
+            int offset = 217 + y * side
+            string scanline = str.substring(preset, offset, offset + side)
+            for x = 0 to side - 1
+                int index = str.pos("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", str.substring(scanline, x, x + 1))
+                // Every pixel, including the background, sets the same explicit row and column dimensions.
+                table.cell(badge, x, y, "", width = tileWidth, height = tileHeight, bgcolor = swatches.get(index))
+        // A single unmerged cell sizes the text column to its longest line. Every pixel row retains its tile height.
+        table.cell(badge, side, side - 1, "Opening Range Probe (ORP)", height = tileHeight, text_size = 12, text_formatting = text.format_bold, text_color = navy, bgcolor = navy)
+    table.cell(badge, side, 0, "Opening Range Probe (ORP)\nVersion 7.40.0 · " + profile739 + " 参数\nBy VincentWangCD", text_halign = text.align_left, text_size = 12, text_formatting = text.format_bold, text_color = color.white, bgcolor = navy, tooltip = "Opening Range Probe (ORP) v7.40.0")
+    if side > 0
+        table.merge_cells(badge, side, 0, side, side - 2)
+    0
+
+if orpSymbolActive and barstate.isfirst and showDashboard
+    string preset = str.upper(str.trim(portrait721))
+    int side = str.length(preset) == 1817 ? 40 : str.length(preset) == 617 ? 20 : 0
+    if not showPortrait721 or side == 0 or str.match(preset, "^[0-9A-F]{216}:[0-9A-Z]+$") != preset
+        side := 0
+    table authorBadge721 = table.new(dashAnchor == position.bottom_left ? position.bottom_right : position.bottom_left, side + 1, math.max(1, side), frame_width = 0, border_width = 0, force_overlay = true)
+    f_draw_signature721(authorBadge721, preset, side)
 
 f_or_width_display730(OrpDailyRecord rec) =>
     string reading = "—"
@@ -4764,7 +4803,7 @@ f_or_width_display730(OrpDailyRecord rec) =>
 // Wrap at field boundaries so times, prices and status words stay together.
 f_dash_compact723(string reading) =>
     string compact = str.replace_all(reading, " ｜ ", "｜")
-    int limit = 12
+    int limit = 26
     if str.length(compact) > limit and str.contains(compact, "｜")
         array<string> lines = array.new<string>()
         for paragraph in str.split(compact, "\n")
@@ -4795,53 +4834,19 @@ var array<DashboardRow> dashRows733 = array.new<DashboardRow>()
 f_dash_row7211(int row, string caption, string reading, color bg, string tip = "", color fg = color.black, int fontSize = 0, string secondReading = "", color secondBG = na) =>
     dashRows733.push(DashboardRow.new(row + dashTopRows, caption, reading, bg, tip, fg, fontSize, secondReading, secondBG))
 
-f_dash_column(int row, bool extended) =>
-    row < 5 ? 0 : (row < 10 ? 2 : 4) + (extended ? 0 : 1)
-
 f_dash_empty7211(int row) =>
-    int column = f_dash_column(row, false)
-    table.clear(dash, column, row % 5, column + 1, row % 5)
+    table.clear(dash, 0, row + dashTopRows, 2, row + dashTopRows)
 
-f_dash_caption(string caption) =>
-    switch caption
-        "ORP v7.40.0" => "ORP\n7.40.0"
-        "日型许可" => "许可"
-        "实验管理" => "管理"
-        "Journal" => "日志"
-        "常规盘方向" => "方向"
-        "振幅 / ATR" => "振幅\nATR"
-        "T试探复核" => "T复核"
-        "B试探复核" => "B复核"
-        "10:30结构" => "10:30\n结构"
-        "本段低 / 高" => "本段\n低/高"
-        "本段 VWAP" => "本段\nVWAP"
-        "背离 / Probe" => "背离\nProbe"
-        "复核 强/弱/失" => "复核\n强弱失"
-        "最近常规盘" => "最近\n常规盘"
-        => str.length(caption) == 4 ? str.substring(caption, 0, 2) + "\n" + str.substring(caption, 2) : caption
-
-f_paint_rows(bool extended, bool newRegularGrid) =>
+f_paint_rows(int baseSize, bool newRegularGrid) =>
     for r in dashRows733
-        int column = f_dash_column(r.row, extended)
-        int physicalRow = r.row % 5
-        bool split = r.secondReading != ""
-        bool firstPair = not extended and column == 0
-        int valueWidth = firstPair ? 14 : column == 0 ? 28 : 24
-        string reading = split ? str.replace(str.replace(r.reading, "实时 ", ""), "截至 ", "") : f_dash_compact723(r.reading)
-        if not extended
-            reading := switch r.row
-                2 => str.replace_all(r.reading, " · ", "\n")
-                13 => str.replace_all(r.reading, " · ", "\n")
-                12 => str.replace(r.reading, " / ", "\n")
-                => reading
-        string tip = r.reading + (r.tip == "" ? "" : "\n" + r.tip)
+        int textSize = r.fontSize > 0 ? r.fontSize : baseSize
         weight = r.fontSize > 0 ? text.format_bold : text.format_none
-        table.cell(dash, column, physicalRow, f_dash_caption(r.caption), bgcolor=r.bg, text_color=r.fg, text_size=10, text_formatting=text.format_bold, width=8, height=20, text_valign=r.row == 4 ? text.align_top : text.align_center, tooltip=r.caption)
-        table.cell(dash, column + 1, physicalRow, split ? str.replace(reading, " ", "\n") : reading, bgcolor=r.bg, text_color=r.fg, text_size=split ? 12 : 10, tooltip=tip, text_formatting=weight, width=valueWidth, height=20)
-        if split
-            table.cell(dash, column + 2, physicalRow, str.replace(r.secondReading, " ", "\n"), bgcolor=r.secondBG, text_color=r.fg, text_size=12, text_formatting=weight, width=14, height=20, tooltip="美东 10:30 锁定的首小时方向评分。")
-        else if firstPair and newRegularGrid
-            table.merge_cells(dash, column + 1, physicalRow, column + 2, physicalRow)
+        table.cell(dash, 0, r.row, r.caption, bgcolor=r.bg, text_color=r.fg, text_size=textSize, text_formatting=text.format_bold)
+        table.cell(dash, 1, r.row, f_dash_compact723(r.reading), bgcolor=r.bg, text_color=r.fg, text_size=textSize, tooltip=r.tip, text_formatting=weight)
+        if r.secondReading != ""
+            table.cell(dash, 2, r.row, r.secondReading, bgcolor=r.secondBG, text_color=r.fg, text_size=textSize, text_formatting=weight, tooltip="美东 10:30 锁定的首小时方向评分。")
+        else if newRegularGrid
+            table.merge_cells(dash, 1, r.row, 2, r.row)
     dashRows733.clear()
 
 f_bias_color734(float score) =>
@@ -4852,9 +4857,9 @@ f_dash_header723(string day, float pct) =>
     float rounded = math.round(pct, 2)
     string changeText = na(rounded) ? "—" : rounded == 0 ? "0.00%" : (rounded > 0 ? "+" : "") + str.tostring(rounded, "0.00") + "%"
     color changeBG = f_bias_color734(rounded)
-    table.cell(dash, 0, dashTopRows, f_dash_caption("ORP v7.40.0"), width=8, height=20, text_valign=text.align_bottom, bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=10, text_formatting=text.format_bold, tooltip=compactCredit + "\n" + profileTip739 + "\n尾盘与次日参考 " + ndPriceSymbol)
+    table.cell(dash, 0, dashTopRows, "ORP v7.40.0", bgcolor=color.rgb(25, 35, 50), text_color=color.white, text_size=12, text_formatting=text.format_bold, tooltip=profileTip739 + "\n尾盘与次日参考 " + ndPriceSymbol)
     string headline = str.format("{0} {1} {2}分 · {3} {4}", day, syminfo.ticker, chartMinutes719, calibrated739 ? "当日" : profileTag739, changeText)
-    table.cell(dash, 1, dashTopRows, str.replace(headline, " · ", "\n"), width=14, height=20, text_valign=text.align_bottom, bgcolor=changeBG, text_color=color.white, text_size=10, text_formatting=text.format_bold, tooltip="相对前一交易日日线收盘，含隔夜跳空。回看取可见右端，缺数据时显示—。")
+    table.cell(dash, 1, dashTopRows, headline, bgcolor=changeBG, text_color=color.white, text_size=14, text_formatting=text.format_bold, tooltip="相对前一交易日日线收盘，含隔夜跳空。回看取可见右端，缺数据时显示—。")
 
 
 f_bias734(float score) =>
@@ -5072,7 +5077,7 @@ if showDashboard and sessionDashMode == "跟随图表时段" and visible710 and 
             visibleExtStart735 := ext.start
 
 f_ext_dashboard(SessionReading v) =>
-    table.clear(dash, 0, 0, 5, 4)
+    table.clear(dash, 0, dashTopRows, 1, dashTopRows + 12)
     color header = color.rgb(34, 65, 91)
     color data = color.rgb(230, 237, 242)
     f_dash_row7211(0, "ORP v7.40.0", syminfo.ticker + " · " + v.name + " · " + timeframe.period + "分 · " + profileTag739, header, tip=profileTip739, fg=color.white)
@@ -5107,7 +5112,7 @@ if orpSymbolActive and showDashboard and ((barstate.islastconfirmedhistory and h
     bool newRegularGrid = newGrid and not extendedView
     if newRegularGrid
         table.merge_cells(dash, 1, dashTopRows, 2, dashTopRows)
-    f_paint_rows(extendedView, newRegularGrid)
+    f_paint_rows(extendedView ? 14 : 12, newRegularGrid)
 
 // ============================================================================
 // ============================================================================
@@ -5158,7 +5163,7 @@ f_render_pools7103() =>
     int cutoff = chart.right_visible_bar_time + chartBarMs719
     int dayCount = array.size(orDays714)
     bool limitedVisible = false
-    if showTargets and dayCount > 0 and not compactMain720
+    if showTargets and dayCount > 0
         for offset = 0 to dayCount - 1
             int idx = dayCount - 1 - offset
             ORDay714 d = array.get(orDays714, idx)
@@ -5199,7 +5204,7 @@ f_render_pools7103() =>
         line.delete(array.pop(extraLines710))
     while array.size(extraNames710) > usedNames
         label.delete(array.pop(extraNames710))
-    var table limitNote = table.new(position.middle_left, 1, 1)
+    var table limitNote = table.new(position.middle_left, 1, 1, force_overlay = true)
     table.cell(limitNote, 0, 0, limitedVisible ? "OR显示已达每侧64R上限" : "", bgcolor=limitedVisible ? color.orange : color.new(color.white, 100), text_color=color.black, text_size=size.small)
     0
 
@@ -5210,7 +5215,7 @@ if orpSymbolActive and (barstate.islastconfirmedhistory or (barstate.islast and 
 // End v7.14 drawing pools.
 
 // v7.12 reuses two line IDs; no new plot or alertcondition budget.
-var table pmTable712 = orpSymbolActive ? table.new(compactMain720 ? position.bottom_left : showDashboard ? position.bottom_center : position.bottom_left, 1, 6) : na
+var table pmTable712 = orpSymbolActive ? table.new(showDashboard ? position.bottom_center : position.bottom_left, 1, 6, force_overlay = true) : na
 var array<label> pmNotePool712 = array.new<label>()
 
 f_note_pm712(PositionManager712 s) =>

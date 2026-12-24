@@ -12,17 +12,11 @@
 
 > **Quick start** · Add [ORP.pine](ORP.pine) once per chart. Auto mode selects SPX settings for SPX and SPY, with separate profiles for SOXX, QQQ and SOXL. Other tickers use SPX reference settings. Check the profile in the chart signature and recreate any alerts you want to migrate.
 
-## 可选清爽版
+## 可选副图版
 
-为满足 Pine 编译上限，清爽版以文字署名替代像素头像。悬停在仪表盘版本号可查看原作者、修改者和当前参数。
+[ORP-clean.pine](ORP-clean.pine) 以合一版为基础，仅将仪表盘放在独立副图，原作者 VincentWangCD，副图修改 bobo3004。[SOXX_ORP-clean.pine](SOXX_ORP-clean.pine) 是内容相同的兼容入口，每张图只安装一份。
 
-每张图只添加一次 [ORP-clean.pine](ORP-clean.pine)。[SOXX_ORP-clean.pine](SOXX_ORP-clean.pine) 保留旧入口，内容完全相同。升级后在「02 标的与仪表盘 → 参数选择」选「自动识别」。SPX 和 SPY 共用 SPX 参数，SOXX、QQQ、SOXL 各自独立。其他标的仅使用 SPX 参考参数。旧提醒需按原条件和通知渠道重建。
-
-仪表盘放在副图，三组横向排列、共五行；价格线和信号仍在主图。各组包含标签和值，方向行的值区分成两格，分别显示和着色实时分与 10:30 定版分；三组宽度分别为 36%、32%、32%，每行占副图高度的 20%。常规盘使用 7 列，扩展时段使用 6 列，悬停可查看完整读数。保留新版常规盘和盘前、盘后、夜盘的切换、涨跌配色、振幅 / ATR 合并行和开盘区间信息。默认隐藏 OR 扩展档位，保留 OR 上下沿、VWAP 和信号。关闭清爽模式后可恢复扩展档位、独立作者署名，并使用所选仪表盘角落。
-
-默认沿用清爽版 EMA：按当前图表收盘价计算，1 分钟图用 18 / 63，其余支持周期用 6 / 21，默认橙色 / 青色。两线复用新版的可见区域折线渲染，均只作显示。关闭「沿用清爽版EMA」后，采用上游两条 EMA 各自的长度、来源、周期及等待收盘设置（默认 3 分钟 6 / 21）；开关、偏移、颜色和线宽始终有效。不叠加另一套 EMA，不增加上游的 plot 或行情请求调用数量。
-
-原作者：**VincentWangCD**。清爽布局与 EMA 适配修改者：**bobo3004**。原版权、MPL-2.0 许可及第三方素材声明均保留。
+保留原版仪表盘行列、参数、均线、信号、提醒、导出和回看逻辑。价格线、标记、署名及其他提示仍在主图。若底部行未显示完整，向上拖动副图分隔线。若从主图原版切换后位置没有变化，另行添加副图版并核对原有设置。
 
 ## 从 v7.39.0 升级
 
