@@ -1,4 +1,4 @@
-# Opening Range Probe · ORP v7.40.5
+# Opening Range Probe · ORP v7.41.1
 
 **TradingView · Pine Script v6 · VincentWangCD**
 
@@ -12,7 +12,38 @@
 
 > **Quick start** · Add [ORP.pine](ORP.pine) once per chart. Auto mode selects SPX settings for SPX and SPY, with separate profiles for SOXX, QQQ and SOXL. Other tickers use SPX reference settings. Check the profile in the chart signature and recreate any alerts you want to migrate.
 
-## v7.40.5 · 盘前看前五日高低点，开盘后读分位
+## v7.41.1 · 看懂 SPX / SPY 的 0DTE 估值
+
+**为什么加这一行？** 2026 年 12 月 30 日早盘，我注意到 SPY 当天到期的期权特别便宜。把相邻两个交易日放在同一个时间看，差别就很清楚。
+
+下表取自 iTradeSPY 的**美东 10:30** 快照。每天各选最接近当时 SPY 价格的同一档 Call 和 Put，两边都取卖一。点报价可以回看对应合约。
+
+| 日期 | 平值行权价 | Call 卖一 | Put 卖一 | 两腿合计 | 合计占 SPY | ORP 10:30 估值 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 2026-12-30 | 735 | [1.01](https://itradespy.com/chart/SPY/2026-12-30/SPY261230C735) | [0.76](https://itradespy.com/chart/SPY/2026-12-30/SPY261230P735) | **1.77 美元** | 0.241% | 极低! 5% |
+| 2026-12-31 | 725 | [1.83](https://itradespy.com/chart/SPY/2026-12-31/SPY261231C725) | [1.63](https://itradespy.com/chart/SPY/2026-12-31/SPY261231P725) | **3.46 美元** | 0.477% | 常规 55% |
+
+按每股报价算，30 日比 31 日低约 **49%**。按每张 100 股、Call 和 Put 各一张折算，两组分别约 177 和 346 美元，未计手续费和滑点。两腿相加是为了比较当天市场对双向波动的定价，实际成交还受点差和流动性影响。
+
+**图上怎么看**
+
+1. 打开 **SPX 指数或 SPY 一分钟标准蜡烛图**，保留脚本默认的纽约时区。找到「常规盘方向」下方的「0DTE估值」。如果没有这一行，检查仪表盘开关和「设置 → 输入 → 18 复盘导出 / Journal → 显示 Journal / 0DTE估值」。
+2. **左看当前，右看 10:30。** 美东 09:35 起，左侧每五分钟取刚收完的读数。右侧在美东 10:30 锁定当天首小时结束时的读数，午后仍可对照。缺少该档时保持空缺。鼠标悬停左侧可查看 Journal 的开盘和收盘计数。
+3. **先读档位，再读百分比。** 图上用的是 `CBOE:VIX1D` 的同一时刻历史排名。以 30 日的 5% 为例，此前 20 个有效交易日里只有 1 天的 10:30 读数比当天更低。0% 表示没有一个样本更低。它和表里的 0.241% 含义不同，不能解读为折扣、胜率或涨跌概率。
+
+| 极低 | 偏低 | 常规 | 偏高 | 极高 |
+| :---: | :---: | :---: | :---: | :---: |
+| ≤10% | >10% 至 30% | >30% 且 <70% | 70% 至 <90% | ≥90% |
+
+连续两档都极低时，深橙色的 **极低!** 会更醒目。最早在 09:40 出现，中间缺一档就重新计数。半日市、历史不足 10 次或无有效数据时不评级。指数行情可能有延迟，请核对左侧显示的美东时间。
+
+**使用边界。** 表中的真实报价只用来解释这次更新的由来。脚本用标普单日隐含波动率估算相对高低，不能读取表中具体合约的盘口。按 [Cboe 的 VIX1D 方法](https://cdn.cboe.com/resources/indices/governance/Volatility_Index_Methodology_Cboe_1-Day_Volatility_Index.pdf)，指数使用当日与下一到期的 SPXW 期权，临近收盘时更受下一到期影响。想判断某一张期权的价格，请另看该合约的买卖盘。
+
+12 月 29 日和 30 日都在 09:40 提示连续极低，后续走势却不同。估值只提供背景，原有信号、方向分、阈值、提醒条件和导出字段保持不变。其他标的沿用原有 Journal 显示。
+
+> **What's new** · On a one-minute SPX or SPY chart, the left reading updates every five minutes from 09:35 ET. The right reading holds the 10:30 snapshot. The percentage ranks VIX1D against the previous 10–20 eligible sessions at the same time. Two consecutive readings at or below 10% trigger a visual highlight only. Quotes in the example are historical snapshots. Check the option itself for live prices.
+
+## 盘前看前五日高低点，开盘后读分位
 
 | 想看什么 | 去哪里找 | 怎么读 |
 | --- | --- | --- |
@@ -26,17 +57,17 @@
 
 **分位出现时间。** 默认用美东 09:30–09:59 的最高价减最低价，再除以 09:30 开盘价。标准一分钟图在 10:00 确认后显示，60 分钟图最早在 10:30。仅统计严格更窄的历史日，分母固定为 60，百分比四舍五入。历史样本排除当天、半日市和不完整的常规盘。使用自定义时区或时段、缺少完整样本时可显示 P—，开盘区间尚未确认时显示「形成中」。
 
-> **What's new** · Enable the second input to plot the prior five regular sessions' highs and lows. On a closed market, refresh the latest chart after New York midnight. The opening range percentile compares the range as a fraction of the open with the previous 60 full sessions. It measures width only.
+> **Chart setup** · Enable the second input to plot the prior five regular sessions' highs and lows. On a closed market, refresh the latest chart after New York midnight. The opening range percentile compares the range as a fraction of the open with the previous 60 full sessions. It measures width only.
 
 ## 盘中扩张确认与后续触及
 
-将鼠标停在常规盘仪表盘「执行」一行的右侧读数上，即可查看五个标的的对照表。以 SPX 为例，2025 年 11 月 25 日至 2026 年 12 月 24 日共 272 个交易日，出现 120 次首次扩张确认（CONF）。从确认后的下一分钟到当天收盘，89 次触及开盘区间同侧边界外 0.5R，其中 52 次触及 1R。
+将鼠标停在常规盘仪表盘「执行」一行的右侧读数上，即可查看五个标的的对照表。以 SPX 为例，2025 年 11 月 25 日至 2026 年 12 月 31 日共 276 个交易日，出现 122 次首次扩张确认（CONF）。从确认后的下一分钟到当天收盘，91 次触及开盘区间同侧边界外 0.5R，其中 53 次触及 1R。
 
-**1R 是当天开盘区间的宽度。** 假设区间上沿为 6,040、下沿为 6,000，向上确认后，0.5R 和 1R 对应 6,060 和 6,080。统计每天每个方向的首次确认，只看标的后续价格是否到达，未计算交易盈亏。五标的共 542 次，详见[分标的复核表](VALIDATION.md)。
+**1R 是当天开盘区间的宽度。** 假设区间上沿为 6,040、下沿为 6,000，向上确认后，0.5R 和 1R 对应 6,060 和 6,080。统计每天每个方向的首次确认，只看标的后续价格是否到达，未计算交易盈亏。五标的共 554 次，详见[分标的复核表](VALIDATION.md)。
 
 ## 从 v7.39.0 升级
 
-| 以前 | v7.40 系列 |
+| 以前 | 自 v7.40 起 |
 | --- | --- |
 | 通常同时添加 SPX、SOXX 两个脚本 | 一个实例即可随图表切换。根目录 [SOXX_ORP.pine](SOXX_ORP.pine) 保留旧下载地址，内容与 [ORP.pine](ORP.pine) 相同，**两份只装一份**。 |
 | QQQ、SOXL 共用 SPX 参考门槛 | QQQ、SOXL 各自定标。原 SPX / SPY 与 SOXX 的默认门槛沿用。四组设置可独立修改。 |
@@ -47,8 +78,14 @@
 
 1. 打开一分钟标准蜡烛图。使用发布版时，在上方任选一个 TradingView 入口，将脚本加入收藏，再从图表的「指标 → 收藏」添加。使用源码时，在 Pine 编辑器新建指标，复制 [ORP.pine](ORP.pine) 的完整源码，保存并添加到图表。两种安装方式任选一种。
 2. **保留旧布局用于对照。** 先记录旧版手调参数和提醒，隐藏原 SPX 与 SOXX 两个实例，避免标记和仪表盘重叠。已用合一版的用户请更新现有实例，避免重复添加。
-3. 在「设置 → 输入 → 02 标的与仪表盘 → 参数选择」保留「自动识别」。切换图表，核对署名里的 `Version 7.40.5` 和参数组。悬停在常规盘仪表盘版本号上可查看参考源。
+3. 在「设置 → 输入 → 02 标的与仪表盘 → 参数选择」保留「自动识别」。切换图表，核对署名里的 `Version 7.41.1` 和参数组。悬停在常规盘仪表盘版本号上可查看参考源。
 4. 在「01 常用 · 仪表盘与早盘信号」恢复需要的开关。早盘 TD / BD / Probe 和 O↑ / O↓ 默认都关闭。原有提醒需要另外迁移，见下方说明。
+
+### 宽屏上的署名头像
+
+宽屏下方带 MACD 副图时，原先的头像可能显得偏宽。这版把「07 标记间距与署名 → 头像校准 · 主图区宽高比」的默认值从 **2.25** 调为 **2.75**。若旧布局保留了 2.25，头像仍偏宽，可单独改这一项，不必重置其他设置。
+
+按自己屏幕调整时，只量价格主图的宽度和高度，排除下方副图和右侧自选栏。用宽度除以高度，例如 2200 × 800 的主图填 2.75，接近方形的分屏可试 1.0。头像偏宽就调大，偏窄就调小。
 
 ## 自动识别与参数
 
@@ -97,9 +134,11 @@
 
 ## 验证与限制
 
-**v7.40.5 核验。** 与 v7.40.0 比对输入、预设、导出字段和提醒调用。按标的分别计数，五个标的合计 3,940 个交易日，用于模拟历史线换日与开盘分位取样。适用范围详见[验证说明](VALIDATION.md)。
+**v7.41.1 核验。** 合一版和两份双开备选均已编译通过。五标的各复核 276 个交易日，旧的 542 次首次确认全部复现，本周新增 12 次。另用 VIX1D 五分钟历史复算 18,525 个有效排名。样本、公式与跨行情源差异见[验证说明](VALIDATION.md)。
 
-**五标的回看核验。** 截至美东 2026 年 12 月 24 日，每个标的有 58 个完整交易日的 TradingView 实录，合计 111,300 根常规盘分钟线。其中 12 月 21–24 日的 v7.40.5 实录共 6,900 根。与 v7.40.4 对照，50 个 ORP 字段逐分钟一致。用同批行情复算实时方向分，6,900 根均吻合。671 个有导出列的标记均与导入后的回看对应。另按规则复算 58 个早盘动态标签，并核对 5 次尾盘信号。跨行情源复算仍有差异，详见[同源核验与跨源对照](VALIDATION.md)。
+**v7.40.5 历史核验。** 与 v7.40.0 比对输入、预设、导出字段和提醒调用。按标的分别计数，五个标的合计 3,940 个交易日，用于模拟历史线换日与开盘分位取样。适用范围详见[验证说明](VALIDATION.md)。
+
+**v7.40.5 五标的回看核验。** 截至美东 2026 年 12 月 24 日，每个标的有 58 个完整交易日的 TradingView 实录，合计 111,300 根常规盘分钟线。其中 12 月 21–24 日的 v7.40.5 实录共 6,900 根。与 v7.40.4 对照，50 个 ORP 字段逐分钟一致。用同批行情复算实时方向分，6,900 根均吻合。671 个有导出列的标记均与导入后的回看对应。另按规则复算 58 个早盘动态标签，并核对 5 次尾盘信号。跨行情源复算仍有差异，详见[同源核验与跨源对照](VALIDATION.md)。
 
 **v7.39.0 与 v7.40.0 历史同图对照。** 以 2026 年 12 月 18 日为截止日，对齐设置后，SPX 与 SOXX 一分钟图共 12,054 行、每组 50 个导出字段逐项一致。早盘专属 TD / BD / Probe 属于图形标签，CSV 未覆盖。
 

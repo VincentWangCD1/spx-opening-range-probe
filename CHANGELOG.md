@@ -2,6 +2,19 @@
 
 [当前用法与安装步骤](README.md) · [完整历史](https://github.com/VincentWangCD1/spx-opening-range-probe/commits/main/) · [发布归档](https://github.com/VincentWangCD1/spx-opening-range-probe/releases)
 
+## v7.41.1 · 对照当前和 10:30 的 0DTE 估值
+
+本次从公开版 v7.40.5 升级，包含内部 v7.41.0 的初版估值与后续改进。
+
+- SPX 指数和 SPY 的一分钟图在「常规盘方向」下方显示估值。沿用原 Journal 行的空间，悬停可查看原计数。其他标的保留 Journal 行。
+- 美东 09:35 起每五分钟刷新，另保留 10:30 快照。按前 10 至 20 个有效交易日同一时间的 VIX1D 排名，分极低、偏低、常规、偏高、极高。连续两档不超过 10% 时强调显示「极低!」。半日市不评级，缺档打断连续计数。
+- 使用说明加入 12 月 30 日和 31 日同一时刻的 SPY 平值跨式报价对照。估值只作参考，不参与方向判断和提醒。
+- 五个标的的扩张确认统计更新至 2026 年 12 月 31 日，共 554 次首次确认，395 次触及 0.5R，201 次触及 1R。详见[验证说明](VALIDATION.md)。
+- 改善宽屏带 MACD 时署名头像偏宽的问题。主图区宽高比默认值由 2.25 调整为 2.75，保留手动校准。
+- 同步合一版和双开备选，保留交易规则、参数门槛、提醒条件和 CSV 字段。升级后核对自定义设置，按需重建提醒。
+
+**English** · Added a five-minute VIX1D rank and a fixed 10:30 ET reading on one-minute SPX and SPY charts. The dashboard highlights consecutive very low readings. Updated the confirmation study through December 31, 2026. Trading rules and alert conditions are unchanged.
+
 ## v7.40.5 · 前五个交易日高低点、开盘区间分位与扩张确认统计
 
 相对上一个公开版 v7.40.0，本次合并了以下显示更新。
